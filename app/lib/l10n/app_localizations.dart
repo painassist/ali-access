@@ -3500,6 +3500,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings reset'**
   String get resetSettingsDone;
+
+  /// No description provided for @navConfigs.
+  ///
+  /// In en, this message translates to:
+  /// **'Configs'**
+  String get navConfigs;
+
+  /// No description provided for @engineMozilla.
+  ///
+  /// In en, this message translates to:
+  /// **'Mozilla servers'**
+  String get engineMozilla;
+
+  /// No description provided for @engineCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'My configs'**
+  String get engineCustom;
+
+  /// No description provided for @engineMozillaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic goes through Mozilla\'s servers with your Mozilla account.'**
+  String get engineMozillaHint;
+
+  /// No description provided for @engineCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic goes through your own configs: V2Ray / Xray / sing-box share links (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard) and subscriptions.'**
+  String get engineCustomHint;
+
+  /// No description provided for @configsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get configsAdd;
+
+  /// No description provided for @configsPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from clipboard'**
+  String get configsPaste;
+
+  /// No description provided for @configsScanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get configsScanQr;
+
+  /// No description provided for @configsQrImage.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code from an image'**
+  String get configsQrImage;
+
+  /// No description provided for @configsAddSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add subscription'**
+  String get configsAddSubscription;
+
+  /// No description provided for @configsAddManually.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste or type links'**
+  String get configsAddManually;
+
+  /// No description provided for @configsSubscriptionUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription URL'**
+  String get configsSubscriptionUrl;
+
+  /// No description provided for @configsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get configsName;
+
+  /// No description provided for @configsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get configsLink;
+
+  /// No description provided for @configsAutoUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update automatically (while the app runs)'**
+  String get configsAutoUpdate;
+
+  /// No description provided for @configsAutoUpdateOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get configsAutoUpdateOff;
+
+  /// No description provided for @configsEveryHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {hours} h'**
+  String configsEveryHours(int hours);
+
+  /// No description provided for @configsUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get configsUpdate;
+
+  /// No description provided for @configsUpdateAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Update subscriptions'**
+  String get configsUpdateAll;
+
+  /// No description provided for @configsEditSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit subscription'**
+  String get configsEditSubscription;
+
+  /// No description provided for @configsDeleteSubscriptionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} and its configs?'**
+  String configsDeleteSubscriptionConfirm(String name);
+
+  /// No description provided for @configsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String configsDeleteConfirm(String name);
+
+  /// No description provided for @configsManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by hand'**
+  String get configsManual;
+
+  /// No description provided for @configsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 config added} other{{count} configs added}}'**
+  String configsAdded(int count);
+
+  /// No description provided for @configsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 link could not be read} other{{count} links could not be read}}'**
+  String configsFailed(int count);
+
+  /// No description provided for @configsNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No config links found'**
+  String get configsNothingFound;
+
+  /// No description provided for @configsNoQr.
+  ///
+  /// In en, this message translates to:
+  /// **'No QR code found in the image'**
+  String get configsNoQr;
+
+  /// No description provided for @configsCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera could not be opened'**
+  String get configsCameraUnavailable;
+
+  /// No description provided for @configsSubscriptionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription could not be updated: {error}'**
+  String configsSubscriptionFailed(String error);
+
+  /// No description provided for @configsTestAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Test all'**
+  String get configsTestAll;
+
+  /// No description provided for @configsTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get configsTest;
+
+  /// No description provided for @configsRealDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Real delay (URL test)'**
+  String get configsRealDelay;
+
+  /// No description provided for @configsTcpPing.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP ping'**
+  String get configsTcpPing;
+
+  /// No description provided for @configsAutoFastest.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (fastest)'**
+  String get configsAutoFastest;
+
+  /// No description provided for @configsAutoFastestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests every config before connecting and uses the fastest.'**
+  String get configsAutoFastestHint;
+
+  /// No description provided for @configsChoosingFastest.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing configs to find the fastest…'**
+  String get configsChoosingFastest;
+
+  /// No description provided for @configsNoneAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'No config answered the test'**
+  String get configsNoneAnswered;
+
+  /// No description provided for @configsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get configsAll;
+
+  /// No description provided for @favorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get favorites;
+
+  /// No description provided for @configsCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get configsCopyLink;
+
+  /// No description provided for @configsLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get configsLinkCopied;
+
+  /// No description provided for @configsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get configsEdit;
+
+  /// No description provided for @configsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No configs yet. Import share links from the clipboard, scan a QR code, or add a subscription.'**
+  String get configsEmpty;
+
+  /// No description provided for @configsChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a config'**
+  String get configsChoose;
+
+  /// No description provided for @configsUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {total}'**
+  String configsUsage(String used, String total);
+
+  /// No description provided for @configsExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {date}'**
+  String configsExpires(String date);
+
+  /// No description provided for @configsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {ago}'**
+  String configsUpdated(String ago);
+
+  /// No description provided for @protectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection'**
+  String get protectionTitle;
+
+  /// No description provided for @killSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Kill switch'**
+  String get killSwitch;
+
+  /// No description provided for @killSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If the connection drops, keep the VPN up and block traffic while reconnecting, instead of turning off and letting apps go out directly. Works while Ali Access\'s VPN service runs.'**
+  String get killSwitchHint;
+
+  /// No description provided for @alwaysOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Always-on VPN and Block connections without VPN'**
+  String get alwaysOnTitle;
+
+  /// No description provided for @alwaysOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For the strongest protection, open Android\'s VPN settings, tap the gear next to Ali Access, and turn on Always-on VPN and Block connections without VPN. Android then blocks every connection whenever Ali Access is not connected, even if the app was stopped.'**
+  String get alwaysOnHint;
+
+  /// No description provided for @openVpnSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open VPN settings'**
+  String get openVpnSettings;
+
+  /// No description provided for @vpnSettingsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no VPN settings page to open'**
+  String get vpnSettingsUnavailable;
+
+  /// No description provided for @splitTunneling.
+  ///
+  /// In en, this message translates to:
+  /// **'Split tunneling'**
+  String get splitTunneling;
+
+  /// No description provided for @selectAllShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all shown'**
+  String get selectAllShown;
+
+  /// No description provided for @selectNoneShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get selectNoneShown;
+
+  /// No description provided for @stateBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get stateBlocked;
+
+  /// No description provided for @blockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kill switch: traffic is held until the connection is back'**
+  String get blockedHint;
+
+  /// No description provided for @uploadLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get uploadLabel;
+
+  /// No description provided for @sessionTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'This session'**
+  String get sessionTraffic;
 }
 
 class _AppLocalizationsDelegate

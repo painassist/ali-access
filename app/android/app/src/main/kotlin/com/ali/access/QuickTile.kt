@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.net.VpnService
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -40,6 +41,17 @@ class QuickTile : TileService() {
     private fun show() {
         val tile = qsTile ?: return
         tile.state = if (CoreService.on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_shield)
+        tile.label = getString(R.string.app_name)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tile.subtitle = when {
+                !CoreService.on -> getString(R.string.tile_off)
+                CoreService.connected && CoreService.isCustom(this) ->
+                    CoreService.customName(this).ifEmpty { getString(R.string.tile_connected) }
+                CoreService.connected -> getString(R.string.tile_connected)
+                else -> getString(R.string.tile_connecting)
+            }
+        }
         tile.updateTile()
     }
 

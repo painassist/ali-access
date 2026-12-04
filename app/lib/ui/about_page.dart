@@ -8,6 +8,7 @@ import '../core/core_controller.dart';
 import '../core/updates.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
+import 'brand.dart';
 import 'widgets.dart';
 
 /// The versions, the update check, the source link, and the data folder.
@@ -90,9 +91,16 @@ class _AboutPageState extends State<AboutPage> {
         Panel(
           child: Column(
             children: [
-              const AppLogo(size: 72),
+              const AppLogo(size: 96),
               const SizedBox(height: 10),
-              Text(l.appTitle, style: theme.textTheme.titleLarge),
+              Brand.goldShader(
+                Text(
+                  l.appTitle,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
               const SizedBox(height: 4),
               Text(l.unofficialNote, style: muted, textAlign: TextAlign.center),
               const SizedBox(height: 20),

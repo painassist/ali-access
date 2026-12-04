@@ -1959,4 +1959,213 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get resetSettingsDone => 'تنظیمات به حالت پیش‌فرض برگشت';
+
+  @override
+  String get navConfigs => 'کانفیگ‌ها';
+
+  @override
+  String get engineMozilla => 'سرورهای Mozilla';
+
+  @override
+  String get engineCustom => 'کانفیگ‌های من';
+
+  @override
+  String get engineMozillaHint =>
+      'ترافیک با حساب Mozilla شما از سرورهای Mozilla عبور می‌کند.';
+
+  @override
+  String get engineCustomHint =>
+      'ترافیک از کانفیگ‌های خودتان عبور می‌کند: لینک‌های V2Ray / Xray / sing-box (VLESS، VMess، Trojan، Shadowsocks، Hysteria2، TUIC، WireGuard) و اشتراک‌ها.';
+
+  @override
+  String get configsAdd => 'افزودن';
+
+  @override
+  String get configsPaste => 'وارد کردن از کلیپ‌بورد';
+
+  @override
+  String get configsScanQr => 'اسکن کد QR';
+
+  @override
+  String get configsQrImage => 'کد QR از تصویر';
+
+  @override
+  String get configsAddSubscription => 'افزودن اشتراک';
+
+  @override
+  String get configsAddManually => 'چسباندن یا نوشتن لینک';
+
+  @override
+  String get configsSubscriptionUrl => 'آدرس اشتراک';
+
+  @override
+  String get configsName => 'نام';
+
+  @override
+  String get configsLink => 'لینک';
+
+  @override
+  String get configsAutoUpdate => 'به‌روزرسانی خودکار (وقتی برنامه باز است)';
+
+  @override
+  String get configsAutoUpdateOff => 'هرگز';
+
+  @override
+  String configsEveryHours(int hours) {
+    return 'هر $hours ساعت';
+  }
+
+  @override
+  String get configsUpdate => 'به‌روزرسانی';
+
+  @override
+  String get configsUpdateAll => 'به‌روزرسانی اشتراک‌ها';
+
+  @override
+  String get configsEditSubscription => 'ویرایش اشتراک';
+
+  @override
+  String configsDeleteSubscriptionConfirm(String name) {
+    return '$name و کانفیگ‌هایش حذف شوند؟';
+  }
+
+  @override
+  String configsDeleteConfirm(String name) {
+    return '$name حذف شود؟';
+  }
+
+  @override
+  String get configsManual => 'افزوده‌شده دستی';
+
+  @override
+  String configsAdded(int count) {
+    return '$count کانفیگ افزوده شد';
+  }
+
+  @override
+  String configsFailed(int count) {
+    return '$count لینک خوانده نشد';
+  }
+
+  @override
+  String get configsNothingFound => 'لینک کانفیگی پیدا نشد';
+
+  @override
+  String get configsNoQr => 'در تصویر کد QR پیدا نشد';
+
+  @override
+  String get configsCameraUnavailable => 'دوربین باز نشد';
+
+  @override
+  String configsSubscriptionFailed(String error) {
+    return 'اشتراک به‌روز نشد: $error';
+  }
+
+  @override
+  String get configsTestAll => 'تست همه';
+
+  @override
+  String get configsTest => 'تست';
+
+  @override
+  String get configsRealDelay => 'تاخیر واقعی (تست URL)';
+
+  @override
+  String get configsTcpPing => 'پینگ TCP';
+
+  @override
+  String get configsAutoFastest => 'خودکار (سریع‌ترین)';
+
+  @override
+  String get configsAutoFastestHint =>
+      'پیش از اتصال همه کانفیگ‌ها را تست می‌کند و سریع‌ترین را به کار می‌برد.';
+
+  @override
+  String get configsChoosingFastest =>
+      'در حال تست کانفیگ‌ها برای یافتن سریع‌ترین…';
+
+  @override
+  String get configsNoneAnswered => 'هیچ کانفیگی به تست پاسخ نداد';
+
+  @override
+  String get configsAll => 'همه';
+
+  @override
+  String get favorites => 'علاقه‌مندی‌ها';
+
+  @override
+  String get configsCopyLink => 'کپی لینک';
+
+  @override
+  String get configsLinkCopied => 'لینک کپی شد';
+
+  @override
+  String get configsEdit => 'ویرایش';
+
+  @override
+  String get configsEmpty =>
+      'هنوز کانفیگی ندارید. لینک‌ها را از کلیپ‌بورد وارد کنید، کد QR را اسکن کنید یا یک اشتراک بیفزایید.';
+
+  @override
+  String get configsChoose => 'یک کانفیگ انتخاب کنید';
+
+  @override
+  String configsUsage(String used, String total) {
+    return '$used از $total';
+  }
+
+  @override
+  String configsExpires(String date) {
+    return 'انقضا $date';
+  }
+
+  @override
+  String configsUpdated(String ago) {
+    return 'به‌روز شده $ago';
+  }
+
+  @override
+  String get protectionTitle => 'محافظت';
+
+  @override
+  String get killSwitch => 'کلید قطع اضطراری';
+
+  @override
+  String get killSwitchHint =>
+      'اگر اتصال قطع شود، VPN روشن می‌ماند و ترافیک تا اتصال دوباره مسدود می‌شود، به جای خاموش شدن و عبور مستقیم برنامه‌ها. تا وقتی سرویس VPN علی اکسس فعال است کار می‌کند.';
+
+  @override
+  String get alwaysOnTitle => 'VPN همیشه روشن و مسدود کردن اتصال‌های بدون VPN';
+
+  @override
+  String get alwaysOnHint =>
+      'برای بیشترین محافظت، تنظیمات VPN اندروید را باز کنید، روی چرخ‌دنده کنار Ali Access بزنید و «VPN همیشه روشن» و «مسدود کردن اتصال‌های بدون VPN» را روشن کنید. از آن پس اندروید هر وقت Ali Access وصل نباشد، حتی اگر برنامه بسته شده باشد، همه اتصال‌ها را مسدود می‌کند.';
+
+  @override
+  String get openVpnSettings => 'باز کردن تنظیمات VPN';
+
+  @override
+  String get vpnSettingsUnavailable => 'این دستگاه صفحه تنظیمات VPN ندارد';
+
+  @override
+  String get splitTunneling => 'تونل‌زنی جداگانه (Split tunneling)';
+
+  @override
+  String get selectAllShown => 'انتخاب همه موارد نمایش‌داده‌شده';
+
+  @override
+  String get selectNoneShown => 'پاک کردن انتخاب';
+
+  @override
+  String get stateBlocked => 'مسدود';
+
+  @override
+  String get blockedHint =>
+      'کلید قطع اضطراری: ترافیک تا برگشت اتصال نگه داشته می‌شود';
+
+  @override
+  String get uploadLabel => 'آپلود';
+
+  @override
+  String get sessionTraffic => 'این نشست';
 }

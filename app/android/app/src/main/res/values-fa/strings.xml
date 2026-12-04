@@ -11,4 +11,10 @@
     <string name="widget_description">اتصال یا قطع اتصال با یک ضربه</string>
     <string name="widget_connect">برای اتصال ضربه بزنید</string>
     <string name="widget_disconnect">برای قطع اتصال ضربه بزنید</string>
+    <string name="notification_blocked">مسدود · کلید قطع اضطراری روشن است، در حال اتصال دوباره…</string>
+    <string name="notification_custom">🔒 %1$s</string>
+    <string name="tile_connected">متصل</string>
+    <string name="tile_connecting">در حال اتصال…</string>
+    <string name="tile_off">خاموش</string>
+    <string name="no_config_selected">کانفیگی انتخاب نشده است: یکی را در کانفیگ‌ها انتخاب کنید</string>
 </resources>

@@ -6,6 +6,8 @@ import 'package:flutter/scheduler.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/custom_configs.dart';
+
 import '../app_settings.dart';
 import '../core/core_api.dart';
 import '../core/core_controller.dart';
@@ -232,11 +234,18 @@ class _ServersPageState extends State<ServersPage> {
   /// test runs, a location waiting for its result keeps its place by its
   /// last figure, and each result moves its row (it slides: [_Slide]).
   List<Location> _countries(AppLocalizations l) {
+    final favorites = ConfigStore.instance.favoriteLocations;
     final list = [
       for (final loc in _locations ?? const <Location>[])
-        if (!isRecommendedPlace(loc.code)) loc,
+        if (!isRecommendedPlace(loc.code) &&
+            (!_favoritesOnly || favorites.contains(loc.code.toLowerCase())))
+          loc,
     ];
     list.sort((a, b) {
+      // Starred locations first.
+      final fa = favorites.contains(a.code.toLowerCase());
+      final fb = favorites.contains(b.code.toLowerCase());
+      if (fa != fb) return fa ? -1 : 1;
       final da = a.answered ? a.pingMs : 1 << 30;
       final db = b.answered ? b.pingMs : 1 << 30;
       if (da != db) return da.compareTo(db);
@@ -248,10 +257,19 @@ class _ServersPageState extends State<ServersPage> {
     return list;
   }
 
+  /// Only the starred locations show.
+  bool _favoritesOnly = false;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: ConfigStore.instance,
+    builder: (context, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final favorites = ConfigStore.instance.favoriteLocations;
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -368,6 +386,25 @@ class _ServersPageState extends State<ServersPage> {
           ),
           const SizedBox(height: 12),
         ],
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              ChoiceChip(
+                label: Text(l.configsAll),
+                selected: !_favoritesOnly,
+                onSelected: (_) => setState(() => _favoritesOnly = false),
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                avatar: const Icon(Icons.star_rounded, size: 18),
+                label: Text(l.favorites),
+                selected: _favoritesOnly,
+                onSelected: (_) => setState(() => _favoritesOnly = true),
+              ),
+            ],
+          ),
+        ),
         if (_locations == null)
           const Padding(
             padding: EdgeInsets.all(24),
@@ -391,6 +428,10 @@ class _ServersPageState extends State<ServersPage> {
                   selected: chosen == loc.code.toLowerCase(),
                   busy: _busy?.toLowerCase() == loc.code.toLowerCase(),
                   onTap: () => _choose(loc.code),
+                  favorite: favorites.contains(loc.code.toLowerCase()),
+                  onStar: () => ConfigStore.instance.toggleFavoriteLocation(
+                    loc.code.toLowerCase(),
+                  ),
                 ),
             ],
           ),
@@ -653,7 +694,13 @@ class _ChoiceRow extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.delay,
+    this.favorite = false,
+    this.onStar,
   });
+
+  /// Starred (Favorites); [onStar] stars it or not, null for no star.
+  final bool favorite;
+  final VoidCallback? onStar;
 
   final Widget leading;
   final String title;
@@ -707,6 +754,15 @@ class _ChoiceRow extends StatelessWidget {
                 ),
               ),
               if (delay != null) ...[const SizedBox(width: 10), delay!],
+              if (onStar != null)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onStar,
+                  icon: Icon(
+                    favorite ? Icons.star_rounded : Icons.star_border_rounded,
+                    color: favorite ? scheme.secondary : scheme.outline,
+                  ),
+                ),
               const SizedBox(width: 6),
               SizedBox.square(
                 dimension: 24,

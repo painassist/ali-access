@@ -316,4 +316,170 @@ class AndroidCore {
   /// Opens [url] in the app that handles it (such as a tg:// link).
   static Future<bool> openUrl(String url) async =>
       await _channel.invokeMethod<bool>('openUrl', {'url': url}) ?? false;
+
+  // My configs (sing-box in the core, CoreService.kt): the user's own share
+  // links and subscriptions, instead of Mozilla's servers.
+
+  /// 'mozilla' (Mozilla's servers) or 'custom' (My configs).
+  static final engine = ValueNotifier<String>('mozilla');
+
+  static Future<void> loadEngine() async {
+    try {
+      engine.value = await _channel.invokeMethod<String>('engine') ?? 'mozilla';
+      killSwitch.value =
+          await _channel.invokeMethod<bool>('killSwitch') ?? false;
+    } on Exception {
+      // Not on this platform.
+    }
+  }
+
+  /// Keeps what carries the traffic; a running VPN is turned off and on
+  /// again with it.
+  static Future<void> setEngine(String value, {required bool wasOn}) async {
+    if (wasOn) await setOn(false);
+    await _channel.invokeMethod<void>('setEngine', {'engine': value});
+    engine.value = value;
+    if (wasOn) await setOn(true);
+  }
+
+  /// The chosen config: its link and name, both '' for none.
+  static Future<(String, String)> customProfile() async {
+    final m =
+        await _channel.invokeMapMethod<String, Object?>('customProfile') ??
+        const {};
+    return ('${m['link'] ?? ''}', '${m['name'] ?? ''}');
+  }
+
+  /// Chooses the config a VPN on My configs uses (at once when it runs).
+  static Future<void> setCustomProfile(String link, String name) => _channel
+      .invokeMethod<void>('setCustomProfile', {'link': link, 'name': name});
+
+  /// The links in pasted text or a subscription's body, as JSON:
+  /// {"profiles": [...], "failed": n}.
+  static Future<String> customParse(String text) async =>
+      await _channel.invokeMethod<String>('customParse', {'text': text}) ??
+      '{"profiles":[],"failed":0}';
+
+  /// Measures [links]: mode 'url' (a page fetched through each) or 'tcp'.
+  /// JSON array of {"ms", "error"}.
+  static Future<String> customTest(
+    String linksJson, {
+    String mode = 'url',
+    int timeoutMs = 6000,
+  }) async =>
+      await _channel.invokeMethod<String>('customTest', {
+        'links': linksJson,
+        'mode': mode,
+        'timeout': timeoutMs,
+      }) ??
+      '[]';
+
+  /// The real delay through the running config, or -1.
+  static Future<int> customCheck() async =>
+      await _channel.invokeMethod<int>('customCheck') ?? -1;
+
+  /// The VPN service's state, for the home page: polled while it shows.
+  static Future<VpnStatus> vpnStatus() async {
+    final m =
+        await _channel.invokeMapMethod<String, Object?>('vpnStatus') ??
+        const {};
+    return VpnStatus.fromMap(m);
+  }
+
+  /// The kill switch: an upstream that drops holds the traffic instead of
+  /// the VPN turning off.
+  static final killSwitch = ValueNotifier<bool>(false);
+
+  static Future<void> setKillSwitch(bool on) async {
+    await _channel.invokeMethod<void>('setKillSwitch', {'on': on});
+    killSwitch.value = on;
+  }
+
+  /// Opens Android's VPN settings (Always-on VPN, Block connections without
+  /// VPN).
+  static Future<bool> openVpnSettings() async =>
+      await _channel.invokeMethod<bool>('openVpnSettings') ?? false;
+
+  /// Scans a QR code with the camera; its text, or null.
+  static Future<String?> scanQr() => _channel.invokeMethod<String>('scanQr');
+
+  /// The text of the QR code in an image, or null.
+  static Future<String?> decodeQr(Uint8List bytes) =>
+      _channel.invokeMethod<String>('decodeQr', {'bytes': bytes});
+}
+
+/// The VPN service's state (CoreService.kt).
+@immutable
+class VpnStatus {
+  const VpnStatus({
+    this.on = false,
+    this.connected = false,
+    this.blocked = false,
+    this.onSince,
+    this.connectedSince,
+    this.engine = 'mozilla',
+    this.customRunning = false,
+    this.customName = '',
+    this.customError = '',
+    this.customProxy = '',
+    this.down = 0,
+    this.up = 0,
+    this.totalDown = 0,
+    this.totalUp = 0,
+  });
+
+  factory VpnStatus.fromMap(Map<String, Object?> m) {
+    (int, int) pair(Object? v) {
+      final parts = '${v ?? ''}'.split(',');
+      int at(int i) => i < parts.length ? int.tryParse(parts[i]) ?? 0 : 0;
+      return (at(0), at(1));
+    }
+
+    DateTime? time(Object? v) {
+      final ms = v is int ? v : int.tryParse('${v ?? ''}') ?? 0;
+      return ms > 0 ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+    }
+
+    final (down, up) = pair(m['speed']);
+    final (totalDown, totalUp) = pair(m['total']);
+    return VpnStatus(
+      on: m['on'] == true,
+      connected: m['connected'] == true,
+      blocked: m['blocked'] == true,
+      onSince: time(m['onSince']),
+      connectedSince: time(m['connectedSince']),
+      engine: '${m['engine'] ?? 'mozilla'}',
+      customRunning: m['customRunning'] == true,
+      customName: '${m['customName'] ?? ''}',
+      customError: '${m['customError'] ?? ''}',
+      customProxy: '${m['customProxy'] ?? ''}',
+      down: down,
+      up: up,
+      totalDown: totalDown,
+      totalUp: totalUp,
+    );
+  }
+
+  final bool on;
+  final bool connected;
+
+  /// The kill switch holds the traffic.
+  final bool blocked;
+  final DateTime? onSince;
+  final DateTime? connectedSince;
+  final String engine;
+  final bool customRunning;
+  final String customName;
+  final String customError;
+  final String customProxy;
+
+  /// Bytes per second now.
+  final int down;
+  final int up;
+
+  /// My configs: bytes since connecting.
+  final int totalDown;
+  final int totalUp;
+
+  bool get custom => engine == 'custom';
 }

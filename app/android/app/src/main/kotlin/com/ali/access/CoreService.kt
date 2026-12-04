@@ -68,13 +68,44 @@ class CoreService : VpnService() {
             // now, between Android removing it and onDestroy, would leave it
             // behind with no service.
             if (!on) return
+            if (isCustom(this@CoreService)) {
+                watchCustom()
+                main.postDelayed(this, if (showSpeed(this@CoreService)) SPEED_POLL_MS else COUNTRY_POLL_MS)
+                return
+            }
+            val guard = killSwitch(this@CoreService)
             if (!mobile.Mobile.running()) {
+                if (guard) {
+                    // Kill switch: the phone's traffic stays held while the
+                    // core starts again, instead of going out directly.
+                    Log.w(TAG, "the core stopped; kill switch holds the traffic")
+                    block()
+                    if (retryDue()) {
+                        startCore(this@CoreService, on = true)
+                        if (mobile.Mobile.running()) {
+                            mobile.Mobile.connect()
+                            if (usesVpn(this@CoreService)) startTunnel()
+                        }
+                    }
+                    showBlocked()
+                    main.postDelayed(this, COUNTRY_POLL_MS)
+                    return
+                }
                 Log.e(TAG, "the core stopped; turning the VPN off")
                 turnOff(this@CoreService)
                 return
             }
             // The core finished its attempts: the VPN and its notification go too.
             if (!mobile.Mobile.isOn()) {
+                if (guard) {
+                    // Kill switch: no connection to Mozilla, so nothing
+                    // passes; the core tries again now and then.
+                    blocked = true
+                    if (retryDue()) mobile.Mobile.connect()
+                    showBlocked()
+                    main.postDelayed(this, COUNTRY_POLL_MS)
+                    return
+                }
                 Log.w(TAG, "the connect was given up; turning the VPN off")
                 turnOff(this@CoreService)
                 return
@@ -82,22 +113,34 @@ class CoreService : VpnService() {
             // It could not start: without it the VPN would hold the phone's
             // traffic and carry none of it.
             if (Tun2Socks.ended()) {
+                if (guard) {
+                    block()
+                    if (retryDue()) startTunnel()
+                    showBlocked()
+                    main.postDelayed(this, COUNTRY_POLL_MS)
+                    return
+                }
                 Log.e(TAG, "the VPN's tunnel ended; turning the VPN off")
                 turnOff(this@CoreService)
                 return
             }
+            blocked = false
             val code = when {
                 mobile.Mobile.connectPending() -> ""
                 offline -> NO_NETWORK
                 mobile.Mobile.running() -> mobile.Mobile.exitCountry()
                 else -> ""
             }
+            val wasConnected = connected
             connected = on && code.length == 2
+            if (connected && !wasConnected) connectedSince = System.currentTimeMillis()
+            if (wasConnected != connected) QuickTile.refresh(this@CoreService)
             ConnectWidget.updateAll(this@CoreService)
             // Proxy mode names the address apps connect to; the VPN needs none.
             val proxy = if (usesVpn(this@CoreService) || !mobile.Mobile.running()) "" else mobile.Mobile.proxyAddress()
             val speed = if (showSpeed(this@CoreService) && !offline && mobile.Mobile.running()) speedText(mobile.Mobile.speed()) else ""
-            if (code != shownCountry || proxy != shownProxy || speed != shownSpeed) {
+            if (code != shownCountry || proxy != shownProxy || speed != shownSpeed || shownState != null) {
+                shownState = null
                 shownCountry = code
                 shownProxy = proxy
                 shownSpeed = speed
@@ -108,6 +151,162 @@ class CoreService : VpnService() {
             }
             // The speed changes all the time: shown, it is read more often.
             main.postDelayed(this, if (showSpeed(this@CoreService)) SPEED_POLL_MS else COUNTRY_POLL_MS)
+        }
+    }
+
+    /** A state line the notification shows instead of the country. */
+    private var shownState: String? = null
+
+    /** When the kill switch last tried to connect again. */
+    private var lastRetry = 0L
+
+    /** A VPN interface with nothing reading it: it holds the traffic (kill switch). */
+    private var blockDevice: android.os.ParcelFileDescriptor? = null
+
+    /** My configs: sing-box is starting (customWorker). */
+    @Volatile
+    private var customStarting = false
+
+    private fun retryDue(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - lastRetry < RETRY_MS) return false
+        lastRetry = now
+        return true
+    }
+
+    /**
+     * The kill switch: the VPN's interface stays up with nothing behind it,
+     * so the phone's traffic waits instead of going out unprotected.
+     */
+    private fun block() {
+        blocked = true
+        if (!usesVpn(this) || blockDevice != null) return
+        if (prepare(this) != null) return
+        try {
+            Tun2Socks.stop()
+            blockDevice = vpnBuilder(mobile.Mobile.tunMTU().takeIf { it > 0 } ?: MTU).establish()
+        } catch (e: Throwable) {
+            Log.w(TAG, "the kill switch could not hold the traffic", e)
+        }
+    }
+
+    private fun unblock() {
+        blockDevice?.let {
+            blockDevice = null
+            try {
+                it.close()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun showBlocked() {
+        connected = false
+        ConnectWidget.updateAll(this)
+        QuickTile.refresh(this)
+        val text = getString(R.string.notification_blocked)
+        if (shownState != text) {
+            shownState = text
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification("", text))
+        }
+    }
+
+    /** My configs: keeps sing-box and the VPN running, and the notification on the config. */
+    private fun watchCustom() {
+        if (customStarting) return
+        val guard = killSwitch(this)
+        if (!mobile.Mobile.customRunning()) {
+            if (guard) {
+                block()
+                if (retryDue()) startCustom()
+                showBlocked()
+                return
+            }
+            Log.w(TAG, "my config stopped; turning the VPN off")
+            turnOff(this)
+            return
+        }
+        if (usesVpn(this) && Tun2Socks.ended()) {
+            if (guard) {
+                block()
+                if (retryDue()) startTunnel()
+                showBlocked()
+                return
+            }
+            Log.e(TAG, "the VPN's tunnel ended; turning the VPN off")
+            turnOff(this)
+            return
+        }
+        blocked = false
+        val wasConnected = connected
+        connected = on && !offline
+        if (connected && !wasConnected) connectedSince = System.currentTimeMillis()
+        if (wasConnected != connected) QuickTile.refresh(this)
+        ConnectWidget.updateAll(this)
+        val name = mobile.Mobile.customName().ifEmpty { customName(this) }
+        val state = if (offline) getString(R.string.notification_no_network) else getString(R.string.notification_custom, name)
+        val proxy = if (usesVpn(this)) "" else mobile.Mobile.customProxyAddress()
+        val speed = if (showSpeed(this) && !offline) speedText(mobile.Mobile.customSpeed()) else ""
+        if (state != shownState || proxy != shownProxy || speed != shownSpeed) {
+            shownState = state
+            shownProxy = proxy
+            shownSpeed = speed
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification("", state))
+        }
+    }
+
+    /** My configs: (re)starts sing-box with the chosen config, then the VPN's tunnel to it. */
+    private fun startCustom() {
+        val link = customLink(this)
+        val proxy = !usesVpn(this)
+        customStarting = true
+        lastRetry = System.currentTimeMillis()
+        customWorker.execute {
+            val error = if (link.isEmpty()) {
+                getString(R.string.no_config_selected)
+            } else {
+                try {
+                    mobile.Mobile.customStart(link, proxy)
+                    null
+                } catch (e: Exception) {
+                    e.message ?: e.javaClass.simpleName
+                }
+            }
+            main.post {
+                customStarting = false
+                if (destroyed || !on) {
+                    customWorker.execute { mobile.Mobile.customStop() }
+                    return@post
+                }
+                if (error != null) {
+                    CrashReport.note("my configs: the config did not start: $error")
+                    lastCustomError = error
+                    if (killSwitch(this)) {
+                        block()
+                        showBlocked()
+                    } else {
+                        Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+                        turnOff(this)
+                    }
+                    return@post
+                }
+                lastCustomError = ""
+                if (usesVpn(this)) {
+                    if (!startTunnel()) {
+                        if (killSwitch(this)) {
+                            block()
+                            showBlocked()
+                        } else {
+                            turnOff(this)
+                        }
+                        return@post
+                    }
+                } else {
+                    stopTunnel()
+                }
+                blocked = false
+                refreshNotification()
+            }
         }
     }
 
@@ -220,7 +419,9 @@ class CoreService : VpnService() {
         }
         if (intent?.action == ACTION_RECONNECT) {
             // New settings: the apps left out of the VPN, or the mode.
-            if (on) {
+            if (on && isCustom(this)) {
+                startCustom()
+            } else if (on) {
                 if (usesVpn(this)) {
                     if (!startTunnel()) turnOff(this)
                 } else {
@@ -230,6 +431,25 @@ class CoreService : VpnService() {
             return START_STICKY
         }
         startInForeground()
+        if (isCustom(this)) {
+            // My configs: the core runs for the app (its proxy off), and
+            // sing-box carries the traffic.
+            startCore(this, on = false)
+            if (mobile.Mobile.running() && mobile.Mobile.isOn()) mobile.Mobile.setOn(false)
+            on = true
+            connected = false
+            offline = reportedDown
+            onSince = System.currentTimeMillis()
+            // With the kill switch nothing leaves unprotected while it starts.
+            if (killSwitch(this)) block()
+            startCustom()
+            QuickTile.refresh(this)
+            ConnectWidget.updateAll(this)
+            main.removeCallbacks(watchCountry)
+            main.postDelayed(watchCountry, COUNTRY_POLL_MS)
+            watchNetwork()
+            return START_STICKY
+        }
         // Started by turnOn, or again by the system after it ended the
         // process: either way the VPN is on.
         startCore(this, on = true)
@@ -249,6 +469,7 @@ class CoreService : VpnService() {
         }
         on = true
         offline = reportedDown
+        if (onSince == 0L) onSince = System.currentTimeMillis()
         QuickTile.refresh(this)
         ConnectWidget.updateAll(this)
         main.removeCallbacks(watchCountry)
@@ -288,8 +509,12 @@ class CoreService : VpnService() {
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         stopWatchingNetwork()
         stopTunnel()
+        unblock()
         on = false
         connected = false
+        blocked = false
+        onSince = 0L
+        connectedSince = 0L
         QuickTile.refresh(this)
         ConnectWidget.updateAll(this)
         super.onDestroy()
@@ -305,24 +530,15 @@ class CoreService : VpnService() {
         return try {
             // tun.mtu when the user set one, else the app's own.
             val mtu = mobile.Mobile.tunMTU().takeIf { it > 0 } ?: MTU
-            val config = mobile.Mobile.tunConfig(mtu)
-            val builder = Builder()
-                .setSession(getString(R.string.app_name))
-                .setMtu(mtu)
-                .addAddress("172.19.0.1", 30)
-                .addRoute("0.0.0.0", 0)
-                // The tunnel answers DNS sent here (core/mobile), with
-                // addresses that stand for names.
-                .addDnsServer("172.19.0.2")
-                .addAddress("fdfe:dcba:9876::1", 126)
-                .addRoute("::", 0)
-            applyApps(builder)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
-            val tun = builder.establish() ?: return false
+            // My configs: the tunnel goes to sing-box; otherwise to the core.
+            val config = if (isCustom(this)) mobile.Mobile.customTunConfig(mtu) else mobile.Mobile.tunConfig(mtu)
+            val tun = vpnBuilder(mtu).establish() ?: return false
             if (!Tun2Socks.start(config, tun)) {
                 Log.e(TAG, "the VPN's tunnel did not start")
                 return false
             }
+            // The new interface took over: the kill switch's hold can go.
+            unblock()
             tunnelUpAt = System.currentTimeMillis()
             true
         } catch (e: Throwable) { // An Error too: the native library may not load.
@@ -330,6 +546,23 @@ class CoreService : VpnService() {
             Toast.makeText(this, e.message ?: e.toString(), Toast.LENGTH_LONG).show()
             false
         }
+    }
+
+    /** The VPN interface's settings: addresses, routes, DNS, and which apps use it. */
+    private fun vpnBuilder(mtu: Int): Builder {
+        val builder = Builder()
+            .setSession(getString(R.string.app_name))
+            .setMtu(mtu)
+            .addAddress("172.19.0.1", 30)
+            .addRoute("0.0.0.0", 0)
+            // The tunnel answers DNS sent here (core/mobile), with
+            // addresses that stand for names.
+            .addDnsServer("172.19.0.2")
+            .addAddress("fdfe:dcba:9876::1", 126)
+            .addRoute("::", 0)
+        applyApps(builder)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
+        return builder
     }
 
     /**
@@ -424,8 +657,9 @@ class CoreService : VpnService() {
      * the country [code] the traffic leaves from, or "Connecting…" while it
      * is unknown; a Stop action.
      */
-    private fun notification(code: String): Notification {
+    private fun notification(code: String, override: String? = null): Notification {
         val state = when {
+            override != null -> override
             code == NO_NETWORK -> getString(R.string.notification_no_network)
             code.length == 2 -> "${flag(code)}  ${Locale.Builder().setRegion(code).build().displayCountry}"
             else -> getString(R.string.notification_connecting)
@@ -450,13 +684,14 @@ class CoreService : VpnService() {
             Notification.Builder(this)
         }
         return builder
-            .setSmallIcon(R.drawable.ic_stat_logo)
+            .setSmallIcon(R.drawable.ic_tile_shield)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setColor(0xFFD4A537.toInt())
             .addAction(Notification.Action.Builder(null, getString(R.string.notification_stop), stop).build())
             .build()
     }
@@ -470,6 +705,73 @@ class CoreService : VpnService() {
         const val MODE_INCLUDE = "include"
 
         private const val CONNECTION = "connection_mode"
+
+        /** What carries the traffic: Mozilla's servers or the user's own config. */
+        private const val ENGINE = "engine"
+        const val ENGINE_MOZILLA = "mozilla"
+        const val ENGINE_CUSTOM = "custom"
+        private const val CUSTOM_LINK = "custom_link"
+        private const val CUSTOM_NAME = "custom_name"
+        private const val KILL_SWITCH = "kill_switch"
+
+        /** How often the kill switch tries to connect again. */
+        private const val RETRY_MS = 15_000L
+
+        /** Where sing-box starts and stops, one at a time. */
+        val customWorker = Executors.newSingleThreadExecutor()
+
+        fun engine(context: Context): String =
+            prefs(context).getString(ENGINE, ENGINE_MOZILLA) ?: ENGINE_MOZILLA
+
+        fun isCustom(context: Context) = engine(context) == ENGINE_CUSTOM
+
+        fun setEngine(context: Context, value: String) {
+            prefs(context).edit().putString(ENGINE, if (value == ENGINE_CUSTOM) ENGINE_CUSTOM else ENGINE_MOZILLA).apply()
+        }
+
+        fun customLink(context: Context): String = prefs(context).getString(CUSTOM_LINK, "") ?: ""
+
+        fun customName(context: Context): String = prefs(context).getString(CUSTOM_NAME, "") ?: ""
+
+        /** Keeps the chosen config; a running VPN on My configs switches to it. */
+        fun setCustomProfile(context: Context, link: String, name: String) {
+            val changed = link != customLink(context)
+            prefs(context).edit().putString(CUSTOM_LINK, link).putString(CUSTOM_NAME, name).apply()
+            if (changed && on && isCustom(context)) reconnect(context)
+        }
+
+        fun killSwitch(context: Context) = prefs(context).getBoolean(KILL_SWITCH, false)
+
+        fun setKillSwitch(context: Context, value: Boolean) {
+            prefs(context).edit().putBoolean(KILL_SWITCH, value).apply()
+        }
+
+        /** The kill switch holds the traffic: the upstream is down. */
+        @Volatile
+        var blocked = false
+            private set
+
+        /** When the VPN was turned on, and when it last connected (ms); 0 for not. */
+        @Volatile
+        var onSince = 0L
+            private set
+
+        @Volatile
+        var connectedSince = 0L
+            private set
+
+        /** Why My configs' last start failed, or "". */
+        @Volatile
+        var lastCustomError = ""
+            private set
+
+        /** The current speed, "down,up" in bytes per second, of what carries the traffic. */
+        fun currentSpeed(context: Context): String = when {
+            !on -> "0,0"
+            isCustom(context) -> mobile.Mobile.customSpeed()
+            mobile.Mobile.running() -> mobile.Mobile.speed()
+            else -> "0,0"
+        }
 
         /** The whole phone goes through the VPN. */
         const val MODE_VPN = "vpn"
@@ -688,11 +990,17 @@ class CoreService : VpnService() {
             } else {
                 context.startService(intent)
             }
-            startCore(context, on = true)
-            // The core owns the connection and any retries.
-            mobile.Mobile.connect()
+            if (isCustom(context)) {
+                startCore(context, on = false)
+            } else {
+                startCore(context, on = true)
+                // The core owns the connection and any retries.
+                mobile.Mobile.connect()
+            }
             on = true
             connected = false
+            onSince = System.currentTimeMillis()
+            connectedSince = 0L
             QuickTile.refresh(context)
             ConnectWidget.updateAll(context)
         }
@@ -707,8 +1015,12 @@ class CoreService : VpnService() {
         fun turnOff(context: Context) {
             stopTunnel()
             if (mobile.Mobile.running()) mobile.Mobile.setOn(false)
+            customWorker.execute { mobile.Mobile.customStop() }
             on = false
             connected = false
+            blocked = false
+            onSince = 0L
+            connectedSince = 0L
             context.stopService(Intent(context, CoreService::class.java))
             QuickTile.refresh(context)
             ConnectWidget.updateAll(context)

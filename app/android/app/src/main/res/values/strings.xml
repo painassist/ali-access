@@ -13,4 +13,10 @@
     <string name="widget_description">Connect or disconnect with one tap</string>
     <string name="widget_connect">Tap to connect</string>
     <string name="widget_disconnect">Tap to disconnect</string>
+    <string name="notification_blocked">Blocked · kill switch on, reconnecting…</string>
+    <string name="notification_custom">🔒 %1$s</string>
+    <string name="tile_connected">Connected</string>
+    <string name="tile_connecting">Connecting…</string>
+    <string name="tile_off">Off</string>
+    <string name="no_config_selected">No config selected: choose one in Configs</string>
 </resources>

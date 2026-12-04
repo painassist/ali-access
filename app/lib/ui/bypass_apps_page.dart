@@ -34,6 +34,22 @@ class _BypassAppsPageState extends State<BypassAppsPage> {
   String _query = '';
   final Map<String, Future<Uint8List?>> _icons = {};
 
+  /// The apps the list shows now (the search and the system apps' switch).
+  List<InstalledApp> _visible = const [];
+
+  /// Checks or unchecks every app the list shows.
+  void _setAll(bool on) {
+    final routing = _routing;
+    if (routing == null) return;
+    setState(() {
+      for (final app in _visible) {
+        routing.toggle(app.package, on);
+      }
+      _sort();
+    });
+    _save();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -151,6 +167,7 @@ class _BypassAppsPageState extends State<BypassAppsPage> {
                 foldForSearch(a.package).contains(q)))
           a,
     ];
+    _visible = apps;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         // Applied once: the VPN is set up again with the new choice.
@@ -165,12 +182,42 @@ class _BypassAppsPageState extends State<BypassAppsPage> {
         appBar: AppBar(
           title: Text(l.bypassApps),
           actions: [
+            if (routing != null)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 4),
+                  child: Text(
+                    l.selectedAppsCount('${routing.chosenCount}'),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+            IconButton(
+              tooltip: l.showSystemApps,
+              isSelected: _showSystem,
+              icon: const Icon(Icons.memory_outlined),
+              selectedIcon: const Icon(Icons.memory_rounded),
+              onPressed: () => setState(() => _showSystem = !_showSystem),
+            ),
             PopupMenuButton<void>(
               itemBuilder: (context) => [
                 checkMenuItem(
                   label: l.showSystemApps,
                   checked: _showSystem,
                   onTap: () => setState(() => _showSystem = !_showSystem),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem<void>(
+                  enabled: routing != null,
+                  onTap: () => _setAll(true),
+                  child: Text(l.selectAllShown),
+                ),
+                PopupMenuItem<void>(
+                  enabled: (routing?.chosenCount ?? 0) > 0,
+                  onTap: () => _setAll(false),
+                  child: Text(l.selectNoneShown),
                 ),
                 const PopupMenuDivider(),
                 PopupMenuItem<void>(

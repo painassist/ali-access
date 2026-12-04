@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arman_vpn/ui/shield_button.dart';
 import 'package:arman_vpn/app_info.dart';
 import 'package:arman_vpn/app_settings.dart';
 import 'package:arman_vpn/core/core_api.dart';
@@ -4255,7 +4256,56 @@ void _connectingRingTests() {
     (w) => w.runtimeType.toString() == '_ConnectingRing',
   );
 
-  for (final desktop in [false, true]) {
+  Finder shield(ShieldState state) => find.byWidgetPredicate(
+    (w) => w is ShieldButton && w.state == state,
+  );
+
+  // The phone's switch is the Ali Access shield: off, connecting with its
+  // orbit moving, connected and still.
+  testWidgets('the phone shield follows off, connecting, connected', (
+    tester,
+  ) async {
+    stillMotion(tester);
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final l = await AppLocalizations.delegate.load(const Locale('en'));
+    final api = FakeApi()..on = false;
+    final core = CoreController(
+      () async => api,
+      pollInterval: const Duration(hours: 1),
+      turnOn: (on) async => api.connectPending = on,
+    );
+    await tester.pumpWidget(VpnApp(core: core, settings: AppSettings()));
+    core.start();
+    await tester.pumpAndSettle();
+    expect(shield(ShieldState.off), findsOneWidget);
+
+    await tester.tap(find.byTooltip(l.tapToConnectPhone));
+    await tester.pumpAndSettle();
+    expect(find.text(l.stateConnecting), findsOneWidget);
+    expect(shield(ShieldState.connecting), findsOneWidget);
+    expect(
+      tester.binding.hasScheduledFrame,
+      isFalse,
+      reason: 'motion off must leave no animation running',
+    );
+
+    api
+      ..on = true
+      ..connectPending = false;
+    await core.refresh();
+    await core.runTest();
+    await tester.pumpAndSettle();
+    expect(find.text(l.stateConnected), findsOneWidget);
+    expect(shield(ShieldState.connected), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    core.dispose();
+  });
+
+  for (final desktop in [true]) {
     final layout = desktop ? 'desktop' : 'phone';
     testWidgets('the $layout home moves a ring only while connecting', (
       tester,
@@ -4316,8 +4366,9 @@ void _connectingRingTests() {
   testWidgets('the drifting background is transformed, never repainted', (
     tester,
   ) async {
-    // Motion stays on: this test is about what the frames cost.
-    tester.view.physicalSize = const Size(400, 860);
+    // Motion stays on: this test is about what the frames cost. The
+    // computer's home keeps the orb (the phone has the shield).
+    tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -4363,11 +4414,13 @@ void _connectingRingTests() {
     tester,
   ) async {
     stillMotion(tester);
-    tester.view.physicalSize = const Size(400, 860);
+    tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final api = FakeApi()..on = false;
+    final api = FakeApi()
+      ..systemProxySupported = true
+      ..on = false;
     final core = CoreController(
       () async => api,
       pollInterval: const Duration(hours: 1),

@@ -1984,4 +1984,225 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get resetSettingsDone => 'Configurações redefinidas';
+
+  @override
+  String get navConfigs => 'Configs';
+
+  @override
+  String get engineMozilla => 'Mozilla servers';
+
+  @override
+  String get engineCustom => 'My configs';
+
+  @override
+  String get engineMozillaHint =>
+      'Traffic goes through Mozilla\'s servers with your Mozilla account.';
+
+  @override
+  String get engineCustomHint =>
+      'Traffic goes through your own configs: V2Ray / Xray / sing-box share links (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard) and subscriptions.';
+
+  @override
+  String get configsAdd => 'Add';
+
+  @override
+  String get configsPaste => 'Import from clipboard';
+
+  @override
+  String get configsScanQr => 'Scan QR code';
+
+  @override
+  String get configsQrImage => 'QR code from an image';
+
+  @override
+  String get configsAddSubscription => 'Add subscription';
+
+  @override
+  String get configsAddManually => 'Paste or type links';
+
+  @override
+  String get configsSubscriptionUrl => 'Subscription URL';
+
+  @override
+  String get configsName => 'Name';
+
+  @override
+  String get configsLink => 'Link';
+
+  @override
+  String get configsAutoUpdate => 'Update automatically (while the app runs)';
+
+  @override
+  String get configsAutoUpdateOff => 'Never';
+
+  @override
+  String configsEveryHours(int hours) {
+    return 'Every $hours h';
+  }
+
+  @override
+  String get configsUpdate => 'Update';
+
+  @override
+  String get configsUpdateAll => 'Update subscriptions';
+
+  @override
+  String get configsEditSubscription => 'Edit subscription';
+
+  @override
+  String configsDeleteSubscriptionConfirm(String name) {
+    return 'Remove $name and its configs?';
+  }
+
+  @override
+  String configsDeleteConfirm(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get configsManual => 'Added by hand';
+
+  @override
+  String configsAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count configs added',
+      one: '1 config added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String configsFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count links could not be read',
+      one: '1 link could not be read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get configsNothingFound => 'No config links found';
+
+  @override
+  String get configsNoQr => 'No QR code found in the image';
+
+  @override
+  String get configsCameraUnavailable => 'The camera could not be opened';
+
+  @override
+  String configsSubscriptionFailed(String error) {
+    return 'The subscription could not be updated: $error';
+  }
+
+  @override
+  String get configsTestAll => 'Test all';
+
+  @override
+  String get configsTest => 'Test';
+
+  @override
+  String get configsRealDelay => 'Real delay (URL test)';
+
+  @override
+  String get configsTcpPing => 'TCP ping';
+
+  @override
+  String get configsAutoFastest => 'Auto (fastest)';
+
+  @override
+  String get configsAutoFastestHint =>
+      'Tests every config before connecting and uses the fastest.';
+
+  @override
+  String get configsChoosingFastest => 'Testing configs to find the fastest…';
+
+  @override
+  String get configsNoneAnswered => 'No config answered the test';
+
+  @override
+  String get configsAll => 'All';
+
+  @override
+  String get favorites => 'Favorites';
+
+  @override
+  String get configsCopyLink => 'Copy link';
+
+  @override
+  String get configsLinkCopied => 'Link copied';
+
+  @override
+  String get configsEdit => 'Edit';
+
+  @override
+  String get configsEmpty =>
+      'No configs yet. Import share links from the clipboard, scan a QR code, or add a subscription.';
+
+  @override
+  String get configsChoose => 'Choose a config';
+
+  @override
+  String configsUsage(String used, String total) {
+    return '$used of $total';
+  }
+
+  @override
+  String configsExpires(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String configsUpdated(String ago) {
+    return 'Updated $ago';
+  }
+
+  @override
+  String get protectionTitle => 'Protection';
+
+  @override
+  String get killSwitch => 'Kill switch';
+
+  @override
+  String get killSwitchHint =>
+      'If the connection drops, keep the VPN up and block traffic while reconnecting, instead of turning off and letting apps go out directly. Works while Ali Access\'s VPN service runs.';
+
+  @override
+  String get alwaysOnTitle => 'Always-on VPN and Block connections without VPN';
+
+  @override
+  String get alwaysOnHint =>
+      'For the strongest protection, open Android\'s VPN settings, tap the gear next to Ali Access, and turn on Always-on VPN and Block connections without VPN. Android then blocks every connection whenever Ali Access is not connected, even if the app was stopped.';
+
+  @override
+  String get openVpnSettings => 'Open VPN settings';
+
+  @override
+  String get vpnSettingsUnavailable =>
+      'This device has no VPN settings page to open';
+
+  @override
+  String get splitTunneling => 'Split tunneling';
+
+  @override
+  String get selectAllShown => 'Select all shown';
+
+  @override
+  String get selectNoneShown => 'Clear selection';
+
+  @override
+  String get stateBlocked => 'Blocked';
+
+  @override
+  String get blockedHint =>
+      'Kill switch: traffic is held until the connection is back';
+
+  @override
+  String get uploadLabel => 'Upload';
+
+  @override
+  String get sessionTraffic => 'This session';
 }

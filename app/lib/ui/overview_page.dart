@@ -15,7 +15,10 @@ import '../core/ports.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
 import 'browser_signin.dart';
+import 'brand.dart';
 import 'bypass_apps_page.dart';
+import 'home_extras.dart';
+import 'shield_button.dart';
 import 'connection_mode.dart';
 import 'format.dart';
 import 'port_dialog.dart';
@@ -33,6 +36,7 @@ class OverviewPage extends StatelessWidget {
     this.onOpenAccounts,
     this.onOpenConnection,
     this.onOpenUpstreamProxy,
+    this.onOpenConfigs,
     this.phone = false,
   });
 
@@ -51,6 +55,9 @@ class OverviewPage extends StatelessWidget {
   final VoidCallback? onOpenConnection;
   final VoidCallback? onOpenUpstreamProxy;
 
+  /// Opens My configs (the Configs tab).
+  final VoidCallback? onOpenConfigs;
+
   @override
   Widget build(BuildContext context) {
     final status = core.status!;
@@ -65,6 +72,7 @@ class OverviewPage extends StatelessWidget {
         onOpenAccounts: onOpenAccounts,
         onOpenConnection: onOpenConnection,
         onOpenUpstreamProxy: onOpenUpstreamProxy,
+        onOpenConfigs: onOpenConfigs,
       );
     }
     return _DesktopHome(
@@ -763,8 +771,8 @@ class _ModeSwitch extends StatelessWidget {
         onTap: onSelected == null
             ? null
             : chosen
-                ? (onTapSelected != null ? () => onTapSelected!(m.value) : null)
-                : () => onSelected(m.value),
+            ? (onTapSelected != null ? () => onTapSelected!(m.value) : null)
+            : () => onSelected(m.value),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
@@ -1027,16 +1035,16 @@ class _HomePalette {
     bottom: Midnight.bottom,
     text: Colors.white,
     muted: Midnight.muted,
-    card: Color(0x10FFFFFF),
-    cardBorder: Color(0x14FFFFFF),
+    card: Color(0xFF141414),
+    cardBorder: Color(0x38D4A537),
     idle: Midnight.idle,
     connected: Midnight.connected,
     busy: Midnight.busy,
     error: Midnight.error,
-    second: Color(0xFF2EA8FF),
-    third: Color(0xFFB45CFF),
-    discOff: [Color(0xFF262E5A), Color(0xFF161C3C)],
-    discOffEdge: Color(0x1FFFFFFF),
+    second: Color(0xFFD4A537),
+    third: Color(0xFF8A6417),
+    discOff: [Color(0xFF2A2416), Color(0xFF14110A)],
+    discOffEdge: Color(0x33D4A537),
   );
 
   static const day = _HomePalette(
@@ -1072,8 +1080,10 @@ class _PhoneHome extends StatelessWidget {
     this.onOpenAccounts,
     this.onOpenConnection,
     this.onOpenUpstreamProxy,
+    this.onOpenConfigs,
   });
 
+  final VoidCallback? onOpenConfigs;
   final CoreController core;
   final CoreStatus status;
 
@@ -1091,33 +1101,25 @@ class _PhoneHome extends StatelessWidget {
   }
 
   void _openBypassApps(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const BypassAppsPage(),
-      ),
-    ).then((_) async {
-      try {
-        final r = await AndroidCore.appRouting();
-        AndroidCore.appRoutingMode.value =
-            (r.onlyChosen || r.bypass.isNotEmpty) ? 'selected' : 'all';
-        AndroidCore.selectedAppsCount.value = r.chosenCount;
-      } catch (_) {}
-    });
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const BypassAppsPage()))
+        .then((_) async {
+          try {
+            final r = await AndroidCore.appRouting();
+            AndroidCore.appRoutingMode.value =
+                (r.onlyChosen || r.bypass.isNotEmpty) ? 'selected' : 'all';
+            AndroidCore.selectedAppsCount.value = r.chosenCount;
+          } catch (_) {}
+        });
   }
 
   Future<void> _openPortSettings(
     BuildContext context,
     CoreStatus status,
   ) async {
-    final port = await showPortDialog(
-      context,
-      taken: status.state.address,
-    );
+    final port = await showPortDialog(context, taken: status.state.address);
     if (port != null && context.mounted) {
-      await runShowingErrors(
-        context,
-        () => core.setProxyPort(port),
-      );
+      await runShowingErrors(context, () => core.setProxyPort(port));
     }
   }
 
@@ -1144,12 +1146,22 @@ class _PhoneHome extends StatelessWidget {
             colors: [p.top, p.bottom],
           ),
         ),
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: IntrinsicHeight(child: _content(context, p, box)),
-            ),
+        child: VpnStatusBuilder(
+          builder: (context, vpn) => ValueListenableBuilder<String>(
+            valueListenable: AndroidCore.engine,
+            builder: (context, engine, _) =>
+                Platform.isAndroid && engine == 'custom'
+                ? CustomHome(vpn: vpn, onOpenConfigs: onOpenConfigs)
+                : LayoutBuilder(
+                    builder: (context, box) => SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: box.maxHeight),
+                        child: IntrinsicHeight(
+                          child: _content(context, p, box, vpn),
+                        ),
+                      ),
+                    ),
+                  ),
           ),
         ),
       ),
@@ -1157,7 +1169,12 @@ class _PhoneHome extends StatelessWidget {
     return p.dark ? Theme(data: midnightTheme(base), child: page) : page;
   }
 
-  Widget _content(BuildContext context, _HomePalette p, BoxConstraints box) {
+  Widget _content(
+    BuildContext context,
+    _HomePalette p,
+    BoxConstraints box,
+    VpnStatus vpn,
+  ) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final look = PhaseLook.of(l, status);
@@ -1263,13 +1280,15 @@ class _PhoneHome extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const AppLogo(size: 28),
-                  const SizedBox(width: 8),
-                  Text(
-                    l.appTitle,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: p.text,
+                  const AppLogo(size: 30),
+                  const SizedBox(width: 10),
+                  Brand.goldShader(
+                    Text(
+                      l.appTitle,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
+                      ),
                     ),
                   ),
                 ],
@@ -1277,15 +1296,18 @@ class _PhoneHome extends StatelessWidget {
               const Spacer(),
               SizedBox(height: short ? 4 : 16),
               Center(
-                child: _PowerOrb(
-                  palette: p,
-                  scale: short ? 0.68 : 1,
+                child: ShieldButton(
+                  size: short ? 150 : 200,
                   // A TV starts on the switch, its ring showing.
                   autofocus: Platform.isAndroid && AndroidCore.isTv,
-                  on: on,
-                  accent: accent,
-                  busy: core.switchingProxy,
-                  connecting: connecting,
+                  state: connected
+                      ? ShieldState.connected
+                      : (core.switchingProxy || connecting || (on && !failing))
+                      ? ShieldState.connecting
+                      : (on && (failing || noNetwork))
+                      ? ShieldState.error
+                      : ShieldState.off,
+                  enabled: !core.switchingProxy,
                   tooltip: press,
                   // No account yet: the accounts page, which explains
                   // them and links to Mozilla's sign-up.
@@ -1373,6 +1395,11 @@ class _PhoneHome extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(color: p.muted),
                   ),
+                ),
+              if (Platform.isAndroid && on && vpn.on)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: HomeLiveStats(vpn: vpn),
                 ),
               // Where to find the proxy, on a line of its own under the delay.
               if (connected && proxyOnly && proxy != null)
@@ -1466,7 +1493,8 @@ class _PhoneHome extends StatelessWidget {
                     final mode = AndroidCore.mode.value;
                     final routing = AndroidCore.appRoutingMode.value;
                     final selected = mode == 'proxy' ? 'proxy' : routing;
-                    final port = portOf(proxy?.listen ?? '') ??
+                    final port =
+                        portOf(proxy?.listen ?? '') ??
                         portOf(status.state.address) ??
                         10810;
                     return Column(
@@ -1571,11 +1599,11 @@ class _PhoneHome extends StatelessWidget {
                                     const SizedBox(width: 6),
                                     Text(
                                       '${l.proxyPort}: $port',
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color: p.text,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: p.text,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
                                     const SizedBox(width: 6),
                                     Icon(
@@ -1617,11 +1645,11 @@ class _PhoneHome extends StatelessWidget {
                                       l.selectedAppsCount(
                                         '${AndroidCore.selectedAppsCount.value}',
                                       ),
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color: p.text,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: p.text,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
                                     const SizedBox(width: 4),
                                     Icon(
@@ -1941,8 +1969,6 @@ class _HomeDelay extends StatelessWidget {
 class _PowerOrb extends StatelessWidget {
   const _PowerOrb({
     required this.palette,
-    this.scale = 1,
-    this.autofocus = false,
     required this.on,
     required this.accent,
     required this.busy,
@@ -1953,9 +1979,9 @@ class _PowerOrb extends StatelessWidget {
 
   final _HomePalette palette;
 
-  /// The size against a phone's: smaller on a low screen (a TV).
-  final double scale;
-  final bool autofocus;
+  /// The size against a phone's (the phone uses the shield now).
+  double get scale => 1;
+  bool get autofocus => false;
   final bool on;
   final Color accent;
   final bool busy;

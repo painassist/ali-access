@@ -10,6 +10,10 @@ import 'about_page.dart';
 import 'format.dart';
 import 'announcement_panel.dart';
 import 'accounts_page.dart';
+import 'brand.dart';
+import 'bypass_apps_page.dart';
+import 'configs_page.dart';
+import 'protection_page.dart';
 import 'logs_page.dart';
 import 'overview_page.dart';
 import 'reset_settings.dart';
@@ -113,6 +117,7 @@ class _MobileShellState extends State<MobileShell> {
         section: SettingsSection.upstreamProxy,
       ),
     );
+    void openConfigs() => setState(() => _tab = 1);
     final page =
         widget.noCore ??
         (_tab == 0
@@ -123,7 +128,21 @@ class _MobileShellState extends State<MobileShell> {
                 onOpenAccounts: openAccounts,
                 onOpenConnection: openConnection,
                 onOpenUpstreamProxy: openUpstreamProxy,
+                onOpenConfigs: openConfigs,
                 phone: true,
+              )
+            : _tab == 1
+            ? _readable(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      child: Brand.goldShader(PageTitle(l.navConfigs)),
+                    ),
+                    const Expanded(child: ConfigsPage()),
+                  ],
+                ),
               )
             : _readable(
                 _SettingsList(
@@ -170,6 +189,11 @@ class _MobileShellState extends State<MobileShell> {
                 icon: const Icon(Icons.home_outlined),
                 selectedIcon: const Icon(Icons.home_rounded),
                 label: l.navHome,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.hub_outlined),
+                selectedIcon: const Icon(Icons.hub_rounded),
+                label: l.navConfigs,
               ),
               NavigationDestination(
                 icon: const Icon(Icons.settings_outlined),
@@ -301,68 +325,74 @@ class _SettingsListState extends State<_SettingsList> {
         // Language and theme first, what someone looks for before anything
         // else, with which country and account; then how the traffic goes,
         // what helps when Mozilla is blocked, and the app itself.
-        section(
-          SettingsSection.general,
-          Icons.tune_rounded,
-          l.sectionGeneral,
-        ),
+        section(SettingsSection.general, Icons.tune_rounded, l.sectionGeneral),
         row(Icons.public_rounded, l.navServers, onOpenServers),
         row(Icons.people_outline_rounded, l.navAccounts, onOpenAccounts),
       ]),
       ?group(l.groupNetwork, [
-          section(
-            SettingsSection.connection,
-            Icons.vpn_lock_outlined,
-            l.sectionConnection,
-          ),
-          section(
-            SettingsSection.routing,
-            Icons.alt_route_rounded,
-            l.sectionRouting,
-          ),
-          section(SettingsSection.dns, Icons.dns_rounded, l.sectionDns),
-        ]),
-      ?group(l.sectionBypass, [
-          section(SettingsSection.warp, Icons.cloud_outlined, l.warp),
-          section(SettingsSection.relay, Icons.cloud_sync_outlined, l.apiRelay),
-          section(
-            SettingsSection.fragment,
-            Icons.content_cut_rounded,
-            l.tlsFragment,
-          ),
-          section(
-            SettingsSection.upstreamProxy,
-            Icons.lan_outlined,
-            l.upstreamProxy,
-          ),
-        ]),
-      ?group(l.groupApp, [
-          section(
-            SettingsSection.usage,
-            Icons.data_usage_rounded,
-            l.dataUsage,
-          ),
+        section(
+          SettingsSection.connection,
+          Icons.vpn_lock_outlined,
+          l.sectionConnection,
+        ),
+        section(
+          SettingsSection.routing,
+          Icons.alt_route_rounded,
+          l.sectionRouting,
+        ),
+        section(SettingsSection.dns, Icons.dns_rounded, l.sectionDns),
+        if (Platform.isAndroid)
           row(
-            Icons.receipt_long_outlined,
-            l.navLogs,
-            () => push(l.navLogs, () => LogsPage(core: core)),
-          ),
-          row(
-            Icons.info_outline_rounded,
-            l.navAbout,
-            () => push(l.navAbout, () => AboutPage(core: core)),
-          ),
-          // The app's port and the web dashboard: computers only (a narrow
-          // window shows this layout too); last of all.
-          if (!Platform.isAndroid)
-            section(
-              SettingsSection.advanced,
-              Icons.build_outlined,
-              l.sectionAdvanced,
+            Icons.call_split_rounded,
+            l.splitTunneling,
+            () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const BypassAppsPage()),
             ),
-          // The way back for someone whose changes broke the connection.
-          (l.resetSettings, ResetSettingsTile(core: core)),
-        ]),
+          ),
+        if (Platform.isAndroid)
+          row(
+            Icons.gpp_good_outlined,
+            l.protectionTitle,
+            () => push(l.protectionTitle, () => const ProtectionPage()),
+          ),
+      ]),
+      ?group(l.sectionBypass, [
+        section(SettingsSection.warp, Icons.cloud_outlined, l.warp),
+        section(SettingsSection.relay, Icons.cloud_sync_outlined, l.apiRelay),
+        section(
+          SettingsSection.fragment,
+          Icons.content_cut_rounded,
+          l.tlsFragment,
+        ),
+        section(
+          SettingsSection.upstreamProxy,
+          Icons.lan_outlined,
+          l.upstreamProxy,
+        ),
+      ]),
+      ?group(l.groupApp, [
+        section(SettingsSection.usage, Icons.data_usage_rounded, l.dataUsage),
+        row(
+          Icons.receipt_long_outlined,
+          l.navLogs,
+          () => push(l.navLogs, () => LogsPage(core: core)),
+        ),
+        row(
+          Icons.info_outline_rounded,
+          l.navAbout,
+          () => push(l.navAbout, () => AboutPage(core: core)),
+        ),
+        // The app's port and the web dashboard: computers only (a narrow
+        // window shows this layout too); last of all.
+        if (!Platform.isAndroid)
+          section(
+            SettingsSection.advanced,
+            Icons.build_outlined,
+            l.sectionAdvanced,
+          ),
+        // The way back for someone whose changes broke the connection.
+        (l.resetSettings, ResetSettingsTile(core: core)),
+      ]),
     ];
     return ListView(
       padding: pagePadding(context),
@@ -388,9 +418,8 @@ class _SettingsListState extends State<_SettingsList> {
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).deleteButtonTooltip,
+                      tooltip: MaterialLocalizations.of(context)
+                          .deleteButtonTooltip,
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => setState(() {
                         _search.clear();

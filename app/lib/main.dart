@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'app_settings.dart';
 import 'core/android_core.dart';
+import 'core/custom_configs.dart';
 import 'core/core_api.dart';
 import 'core/core_controller.dart';
 import 'core/updates.dart';
@@ -82,6 +83,9 @@ Future<void> runAndroid() async {
   final dataDir = await AndroidCore.dataDir();
   final settings = await AppSettings.load(dataDir);
   await AndroidCore.loadMode();
+  await AndroidCore.loadEngine();
+  await ConfigStore.instance.load(dataDir);
+  ConfigStore.instance.startAutoUpdate();
   await AndroidCore.prepareFirstRunRouting(
     settings,
     systemCountry:

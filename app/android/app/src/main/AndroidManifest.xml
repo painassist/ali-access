@@ -16,6 +16,17 @@
          required, so it installs on phones and TVs alike. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- The QR scanner (My configs) uses the camera when there is one. -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false"
+        xmlns:tools="http://schemas.android.com/tools"
+        tools:replace="android:required" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false"
+        xmlns:tools="http://schemas.android.com/tools"
+        tools:replace="android:required" />
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
@@ -51,6 +62,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- The QR scanner of My configs (zxing-android-embedded), upright. -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="fullSensor"
+            xmlns:tools="http://schemas.android.com/tools"
+            tools:replace="android:screenOrientation" />
         <!-- The VPN: runs the Go core and carries the phone's traffic. -->
         <service
             android:name=".CoreService"
@@ -68,7 +85,7 @@
         <service
             android:name=".QuickTile"
             android:exported="true"
-            android:icon="@drawable/ic_stat_logo"
+            android:icon="@drawable/ic_tile_shield"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

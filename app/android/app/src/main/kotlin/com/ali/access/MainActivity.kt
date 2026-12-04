@@ -9,7 +9,17 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.provider.Settings
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.MultiFormatReader
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.GlobalHistogramBinarizer
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.integration.android.IntentIntegrator
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -44,6 +54,8 @@ class MainActivity : FlutterActivity() {
     private var pendingSave: Pair<ByteArray, Result>? = null
     // A backup being picked to open.
     private var pendingOpen: Result? = null
+    // A QR code being scanned with the camera.
+    private var pendingScan: Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         holdPhoneUpright(resources.configuration)
@@ -250,6 +262,91 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 // The phone's main processor type (arm64-v8a, armeabi-v7a, ...).
+                // My configs (sing-box, core/mobile/custom.go).
+                "engine" -> result.success(CoreService.engine(this))
+                "setEngine" -> {
+                    CoreService.setEngine(this, call.argument<String>("engine") ?: CoreService.ENGINE_MOZILLA)
+                    result.success(null)
+                }
+                "customProfile" -> result.success(
+                    mapOf("link" to CoreService.customLink(this), "name" to CoreService.customName(this)),
+                )
+                "setCustomProfile" -> {
+                    CoreService.setCustomProfile(
+                        this,
+                        call.argument<String>("link") ?: "",
+                        call.argument<String>("name") ?: "",
+                    )
+                    result.success(null)
+                }
+                "customParse" -> {
+                    val text = call.argument<String>("text") ?: ""
+                    inBackground(result, tests) { mobile.Mobile.customParse(text) }
+                }
+                "customTest" -> {
+                    val links = call.argument<String>("links") ?: "[]"
+                    val mode = call.argument<String>("mode") ?: "url"
+                    val timeout = call.argument<Int>("timeout") ?: 6000
+                    inBackground(result, tests) { mobile.Mobile.customTest(links, mode, timeout) }
+                }
+                "customCheck" -> inBackground(result, tests) { mobile.Mobile.customCheck(8000) }
+                "vpnStatus" -> {
+                    val custom = CoreService.isCustom(this)
+                    result.success(
+                        mapOf(
+                            "on" to CoreService.on,
+                            "connected" to CoreService.connected,
+                            "blocked" to CoreService.blocked,
+                            "onSince" to CoreService.onSince,
+                            "connectedSince" to CoreService.connectedSince,
+                            "engine" to CoreService.engine(this),
+                            "customRunning" to (custom && mobile.Mobile.customRunning()),
+                            "customName" to (if (custom) mobile.Mobile.customName() else ""),
+                            "customError" to CoreService.lastCustomError,
+                            "customProxy" to (if (custom) mobile.Mobile.customProxyAddress() else ""),
+                            "speed" to CoreService.currentSpeed(this),
+                            "total" to (if (custom) mobile.Mobile.customTotal() else ""),
+                        ),
+                    )
+                }
+                "killSwitch" -> result.success(CoreService.killSwitch(this))
+                "setKillSwitch" -> {
+                    CoreService.setKillSwitch(this, call.argument<Boolean>("on") == true)
+                    result.success(null)
+                }
+                // Android's own VPN settings: Always-on VPN and Block
+                // connections without VPN are set there.
+                "openVpnSettings" -> {
+                    try {
+                        startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+                        result.success(true)
+                    } catch (e: ActivityNotFoundException) {
+                        result.success(false)
+                    }
+                }
+                "scanQr" -> {
+                    pendingScan?.success(null)
+                    pendingScan = result
+                    try {
+                        IntentIntegrator(this)
+                            .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+                            .setPrompt("")
+                            .setBeepEnabled(false)
+                            .setOrientationLocked(false)
+                            .initiateScan()
+                    } catch (e: Exception) {
+                        pendingScan = null
+                        result.error("no_camera", e.message, null)
+                    }
+                }
+                "decodeQr" -> {
+                    val bytes = call.argument<ByteArray>("bytes")
+                    if (bytes == null) {
+                        result.success(null)
+                    } else {
+                        inBackground(result, tests) { decodeQr(bytes) }
+                    }
+                }
                 "abi" -> result.success(Build.SUPPORTED_ABIS.firstOrNull() ?: "")
                 "isTv" -> result.success(isTv(resources.configuration))
                 "routingCountries" -> inBackground(result) { routingCountries() }
@@ -277,7 +374,42 @@ class MainActivity : FlutterActivity() {
     }
 
     private val worker = Executors.newSingleThreadExecutor()
+
+    /** Config tests and parsing: they can take seconds, beside the other work. */
+    private val tests = Executors.newFixedThreadPool(2)
     private val main = Handler(Looper.getMainLooper())
+
+    /** The text of a QR code in an image, or null when it has none. */
+    private fun decodeQr(bytes: ByteArray): String? {
+        var bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        val largest = maxOf(bitmap.width, bitmap.height)
+        if (largest > 1600) {
+            val scale = 1600f / largest
+            bitmap = Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * scale).toInt().coerceAtLeast(1),
+                (bitmap.height * scale).toInt().coerceAtLeast(1),
+                true,
+            )
+        }
+        val w = bitmap.width
+        val h = bitmap.height
+        val pixels = IntArray(w * h)
+        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+        val source = RGBLuminanceSource(w, h, pixels)
+        val hints = mapOf(
+            DecodeHintType.TRY_HARDER to true,
+            DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
+        )
+        for (binary in listOf(BinaryBitmap(HybridBinarizer(source)), BinaryBitmap(GlobalHistogramBinarizer(source)))) {
+            try {
+                return MultiFormatReader().decode(binary, hints).text
+            } catch (e: Exception) {
+                // Not found with this binarizer.
+            }
+        }
+        return null
+    }
 
     /** Country codes for first-run routing; no phone or location permissions. */
     private fun routingCountries(): Map<String, String> {
@@ -301,8 +433,8 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Runs [work] off the UI thread and answers with its value. */
-    private fun inBackground(result: Result, work: () -> Any?) {
-        worker.execute {
+    private fun inBackground(result: Result, on: java.util.concurrent.ExecutorService = worker, work: () -> Any?) {
+        on.execute {
             val value = try {
                 work()
             } catch (e: Exception) {
@@ -358,6 +490,12 @@ class MainActivity : FlutterActivity() {
     @Deprecated("The VPN permission is asked with startActivityForResult.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == IntentIntegrator.REQUEST_CODE) {
+            val scan = pendingScan ?: return
+            pendingScan = null
+            scan.success(IntentIntegrator.parseActivityResult(requestCode, resultCode, data)?.contents)
+            return
+        }
         if (requestCode == SAVE_REQUEST) {
             saved(resultCode, data?.data)
             return

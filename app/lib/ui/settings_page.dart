@@ -179,7 +179,6 @@ List<(SettingsSection, String)> settingsIndex(AppLocalizations l) => [
   (SettingsSection.general, l.showPublicIp),
   (SettingsSection.general, l.speedInNotification),
   (SettingsSection.general, l.startOnBoot),
-  (SettingsSection.general, l.theme),
   (SettingsSection.connection, l.connectionMode),
   (SettingsSection.connection, l.ipVersion),
   (SettingsSection.connection, l.listenAddress),
@@ -499,7 +498,9 @@ class _SettingsPageState extends State<SettingsPage> {
                         sections.any((e) => e.$1 == entry.$1) &&
                         settingOnThisPlatform(l, entry.$2) &&
                         !shown.any(
-                          (g) => g.$2.any((e) => e.$1 == entry.$1 && e.$3 == entry.$2),
+                          (g) => g.$2.any(
+                            (e) => e.$1 == entry.$1 && e.$3 == entry.$2,
+                          ),
                         ))
                       entry,
                 ];
@@ -655,17 +656,7 @@ class _SettingsPageState extends State<SettingsPage> {
               (code, languageNames[code]!, languageStyle(code)),
           ],
         ),
-        _Choice<ThemeMode>(
-          icon: Icons.brightness_6_outlined,
-          title: l.theme,
-          value: s.themeMode,
-          onChanged: (v) => s.update(themeMode: v),
-          options: [
-            (ThemeMode.system, l.themeSystem, null),
-            (ThemeMode.light, l.themeLight, null),
-            (ThemeMode.dark, l.themeDark, null),
-          ],
-        ),
+        // Ali Access is always black and gold: no theme to choose.
         if (!Platform.isAndroid)
           _Choice<CloseAction>(
             icon: Icons.close_rounded,
@@ -2840,9 +2831,8 @@ class _UpstreamTestCard extends StatelessWidget {
         ? l.upstreamProxyInvalid
         : l.upstreamProxyNoAnswer;
     // The protocols' own names, the same in every language.
-    final kinds = [
-      for (final k in test.kinds) k == 'http' ? 'HTTP' : 'SOCKS5',
-    ].join(' · ');
+    final kinds = [for (final k in test.kinds) k == 'http' ? 'HTTP' : 'SOCKS5']
+        .join(' · ');
     final facts = <(IconData, String)>[
       if (kinds.isNotEmpty) (Icons.lan_outlined, kinds),
       if (test.ip.isNotEmpty) (Icons.public_rounded, ltr(test.ip)),
@@ -2906,7 +2896,11 @@ class _UpstreamTestCard extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(icon, size: 14, color: scheme.onSurfaceVariant),
+                            Icon(
+                              icon,
+                              size: 14,
+                              color: scheme.onSurfaceVariant,
+                            ),
                             const SizedBox(width: 4),
                             Text(text, style: theme.textTheme.bodySmall),
                           ],

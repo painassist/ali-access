@@ -44,12 +44,12 @@ class AppLogo extends StatelessWidget {
 /// Cloudflare WARP's orange, for what WARP does.
 const warpOrange = Color(0xFFF38020);
 
-const downloadColor = Color(0xFF00A3A8);
-const uploadColor = Color(0xFF9CAF00);
+const downloadColor = Color(0xFFF7D46A);
+const uploadColor = Color(0xFFC08A2E);
 
 abstract final class StatusColors {
-  static const good = Color(0xFF22A06B);
-  static const busy = Color(0xFFE2A400);
+  static const good = Color(0xFF4CC38A);
+  static const busy = Color(0xFFF0A93C);
   static const bad = Color(0xFFE5484D);
   static const idle = Color(0xFF8B8D98);
 }
@@ -168,33 +168,25 @@ String locationName(AppLocalizations l, String code, String name) =>
 
 /// The phone home's colors: a deep navy night and the state's light.
 abstract final class Midnight {
-  static const top = Color(0xFF141B3D);
-  static const bottom = Color(0xFF070A18);
-  static const connected = Color(0xFF10D9A0);
-  static const busy = Color(0xFFFFB547);
-  static const error = Color(0xFFFF5C7A);
-  static const idle = Color(0xFF7C83FF);
-  static const muted = Color(0xFF9AA3C7);
+  // Ali Access: black with gold, after the shield logo.
+  static const top = Color(0xFF17130A);
+  static const bottom = Color(0xFF0B0B0B);
+  static const connected = Color(0xFFF7D46A);
+  static const busy = Color(0xFFF0A93C);
+  static const error = Color(0xFFFF5C6C);
+  static const idle = Color(0xFFB8913A);
+  static const muted = Color(0xFFA79E88);
 }
 
 /// A dark theme for the phone's home and its navigation bar, with the
 /// app's fonts.
 ThemeData midnightTheme(ThemeData base) {
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: Midnight.idle,
-        brightness: Brightness.dark,
-      ).copyWith(
-        surface: Midnight.bottom,
-        surfaceContainer: Midnight.bottom,
-        onSurface: Colors.white,
-        onSurfaceVariant: Midnight.muted,
-        secondaryContainer: Colors.white.withValues(alpha: 0.10),
-        onSecondaryContainer: Colors.white,
-      );
-  return ThemeData(
+  final scheme = base.colorScheme.copyWith(
+    surface: Midnight.bottom,
+    surfaceContainer: Midnight.bottom,
+  );
+  return base.copyWith(
     colorScheme: scheme,
-    fontFamily: base.textTheme.bodyMedium?.fontFamily,
     navigationBarTheme: base.navigationBarTheme.copyWith(
       backgroundColor: Midnight.bottom,
       surfaceTintColor: Colors.transparent,
