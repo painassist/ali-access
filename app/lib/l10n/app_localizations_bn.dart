@@ -10,7 +10,7 @@ class AppLocalizationsBn extends AppLocalizations {
   AppLocalizationsBn([String locale = 'bn']) : super(locale);
 
   @override
-  String get appTitle => 'Arman VPN';
+  String get appTitle => 'Ali Access';
 
   @override
   String get navOverview => 'সারসংক্ষেপ';
@@ -1682,7 +1682,7 @@ class AppLocalizationsBn extends AppLocalizations {
       'TUN সার্ভিস এই অ্যাপের চেয়ে নতুন। TUN মোড ব্যবহার করতে অ্যাপটি আপডেট করুন।';
 
   @override
-  String get tunBusy => 'Arman VPN-এর অন্য একটি কপি TUN মোড ব্যবহার করছে।';
+  String get tunBusy => 'Ali Access-এর অন্য একটি কপি TUN মোড ব্যবহার করছে।';
 
   @override
   String get tunNoDriver =>
@@ -1709,10 +1709,10 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get tunInstallPrompt =>
-      'Arman VPN TUN মোডের জন্য সার্ভিসটি ইনস্টল করতে চায়।';
+      'Ali Access TUN মোডের জন্য সার্ভিসটি ইনস্টল করতে চায়।';
 
   @override
-  String get tunRemovePrompt => 'Arman VPN TUN মোডের সার্ভিসটি সরাতে চায়।';
+  String get tunRemovePrompt => 'Ali Access TUN মোডের সার্ভিসটি সরাতে চায়।';
 
   @override
   String tunRemoveFailed(String error) {

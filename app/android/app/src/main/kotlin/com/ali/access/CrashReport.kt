@@ -1,4 +1,4 @@
-package com.arman.firefoxvpn
+package com.ali.access
 
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo

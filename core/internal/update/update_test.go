@@ -46,14 +46,14 @@ func newRelease(t *testing.T, v string) *release {
 	t.Cleanup(func() { signing.Key = old })
 	r := &release{version: v, priv: priv, files: map[string][]byte{
 		AssetName(v): appZip(t, map[string]string{
-			"Arman VPN/arman-vpn.exe":              "app " + v,
-			"Arman VPN/flutter_windows.dll":        "flutter " + v,
-			"Arman VPN/data/app.so":                "assets " + v,
-			"Arman VPN/core/arman-vpn-core.exe":    "core " + v,
-			"Arman VPN/core/arman-vpn-tun.exe":     "tun " + v,
-			"Arman VPN/core/arman-vpn-tun.exe.sig": "sig " + v,
+			"Ali Access/arman-vpn.exe":              "app " + v,
+			"Ali Access/flutter_windows.dll":        "flutter " + v,
+			"Ali Access/data/app.so":                "assets " + v,
+			"Ali Access/core/arman-vpn-core.exe":    "core " + v,
+			"Ali Access/core/arman-vpn-tun.exe":     "tun " + v,
+			"Ali Access/core/arman-vpn-tun.exe.sig": "sig " + v,
 		}),
-		"Arman-VPN-" + v + "-Windows-Setup-x64.exe": []byte("MZ setup " + v),
+		"Ali-Access-" + v + "-Windows-Setup-x64.exe": []byte("MZ setup " + v),
 	}}
 	r.sign()
 	return r
@@ -378,9 +378,9 @@ func TestInstallPassesOnlyTheAppsOwnArguments(t *testing.T) {
 }
 
 func TestUnzipRefusesNamesOutsideTheFolder(t *testing.T) {
-	for _, name := range []string{"../evil.exe", "Arman VPN/../../evil.exe", "/abs.exe", `C:\evil.exe`, "Arman VPN/core/arman-vpn-core.exe:hidden"} {
+	for _, name := range []string{"../evil.exe", "Ali Access/../../evil.exe", "/abs.exe", `C:\evil.exe`, "Ali Access/core/arman-vpn-core.exe:hidden"} {
 		file := filepath.Join(t.TempDir(), "x.zip")
-		os.WriteFile(file, appZip(t, map[string]string{name: "x", "Arman VPN/arman-vpn.exe": "app"}), 0o644)
+		os.WriteFile(file, appZip(t, map[string]string{name: "x", "Ali Access/arman-vpn.exe": "app"}), 0o644)
 		if err := unzip(file, filepath.Join(t.TempDir(), "out")); err == nil {
 			t.Errorf("%q: unpacked", name)
 		}

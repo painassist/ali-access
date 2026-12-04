@@ -1,4 +1,4 @@
-package com.arman.firefoxvpn
+package com.ali.access
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -462,8 +462,8 @@ class CoreService : VpnService() {
     }
 
     companion object {
-        const val ACTION_STOP = "com.arman.firefoxvpn.STOP"
-        private const val ACTION_RECONNECT = "com.arman.firefoxvpn.RECONNECT"
+        const val ACTION_STOP = "com.ali.access.STOP"
+        private const val ACTION_RECONNECT = "com.ali.access.RECONNECT"
         private const val PREFS = "vpn"
         private const val MODE = "app_mode"
         const val MODE_EXCLUDE = "exclude"

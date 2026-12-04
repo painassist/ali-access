@@ -381,8 +381,8 @@ func TestDefaultDataDirFollowsTheApp(t *testing.T) {
 		t.Fatalf("beside the app on Windows: %s", got)
 	}
 	// On macOS: the app's folder in the user's data location.
-	files["Arman VPN"] = true
-	if got := defaultDataDirFor(dir, "darwin", getenv, exists); got != filepath.Join("/home/u", "Library", "Application Support", "Arman VPN") {
+	files["Ali Access"] = true
+	if got := defaultDataDirFor(dir, "darwin", getenv, exists); got != filepath.Join("/home/u", "Library", "Application Support", "Ali Access") {
 		t.Fatalf("beside the app on macOS: %s", got)
 	}
 	// A portable app keeps user-data beside it.
@@ -396,12 +396,12 @@ func TestAppDir(t *testing.T) {
 	// Files by their full path, so the parent folder counts.
 	files := map[string]bool{}
 	exists := func(p string) bool { return files[p] }
-	app := filepath.Join("opt", "Arman VPN")
+	app := filepath.Join("opt", "Ali Access")
 	core := filepath.Join(app, "core")
 	if got := appDir(app, exists); got != "" {
 		t.Fatalf("a core on its own belongs to %q", got)
 	}
-	for _, name := range []string{"arman-vpn.exe", "arman-vpn", "Arman VPN"} {
+	for _, name := range []string{"arman-vpn.exe", "arman-vpn", "Ali Access"} {
 		files = map[string]bool{filepath.Join(app, name): true}
 		if got := appDir(app, exists); got != app {
 			t.Fatalf("beside %s: %q", name, got)
