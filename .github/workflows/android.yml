@@ -41,6 +41,9 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
           go install "golang.org/x/mobile/cmd/gomobile@$GOMOBILE_VERSION" "golang.org/x/mobile/cmd/gobind@$GOMOBILE_VERSION"
       - name: Signing key
+        # The release key is kept in the repository (app/android/release.jks
+        # and key.properties), so every build can update the one installed
+        # before. Secrets, when set, take its place.
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -48,9 +51,8 @@ jobs:
           if [ -n "$KEYSTORE" ]; then
             printf '%s' "$KEYSTORE" | base64 -d > app/android/release.jks
             printf 'storeFile=../release.jks\nstorePassword=%s\nkeyAlias=release\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > app/android/key.properties
-          else
-            echo "::warning::no release key: the APKs are signed with a debug key"
           fi
+          test -s app/android/release.jks && test -s app/android/key.properties || { echo "::error::no release key"; exit 1; }
       - name: WARP engine
         uses: ./.github/actions/warp-engine
         with:
@@ -60,6 +62,7 @@ jobs:
           v='${{ steps.version.outputs.version }}'
           mkdir -p app/android/app/libs
           (cd core && gomobile bind -target=android -androidapi 24 -trimpath \
+            -tags with_quic,with_utls,with_wireguard,with_gvisor \
             -ldflags "-s -w -X github.com/armanlife/arman-vpn-client/core/internal/version.Current=$v" \
             -o ../app/android/app/libs/core.aar ./mobile)
           for abi in arm64-v8a armeabi-v7a x86_64; do
@@ -72,11 +75,12 @@ jobs:
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "../out/Ali-Access-Android-$abi.apk"
           done
+          # The release must be signed with the release key.
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$apksigner" verify --print-certs "../out/Ali-Access-Android-arm64-v8a.apk" | tee ../out-signer.txt | grep -i 'SHA-256'
+          grep -qi '0621028' ../out-signer.txt || { echo "::error::not signed with the Ali Access release key"; exit 1; }
           flutter build apk --release --dart-define=APP_VERSION=$v
           cp build/app/outputs/flutter-apk/app-release.apk ../out/Ali-Access-Android-universal.apk
-      - name: Remove the key
-        if: always()
-        run: rm -f app/android/release.jks app/android/key.properties
       - uses: actions/upload-artifact@v7
         with:
           name: android
@@ -86,4 +90,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="build-${{ github.run_number }}"
-          gh release create "$tag" out/*.apk --title "Ali Access ${{ steps.version.outputs.version }} (build ${{ github.run_number }})" --notes "Ali Access for Android. Based on Arman VPN (GPL-3.0)." --latest
+          gh release create "$tag" out/*.apk --title "Ali Access ${{ steps.version.outputs.version }} (build ${{ github.run_number }})" --notes "Ali Access for Android. Based on Arman VPN (GPL-3.0). Signed with the Ali Access release key (SHA-256 06:21:02:84:D7:54:38:C2:BC:1D:B4:F7:1B:68:CA:5A:14:ED:DD:56:58:2F:42:33:5E:D6:30:D8:CA:C7:36:53)." --target "${{ github.sha }}" --latest

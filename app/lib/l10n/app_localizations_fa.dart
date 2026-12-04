@@ -1698,7 +1698,8 @@ class AppLocalizationsFa extends AppLocalizations {
   String get tunServiceRemoved => 'سرویس TUN حذف شد.';
 
   @override
-  String get tunInstallPrompt => 'برای حالت TUN، سرویس Ali Access باید نصب شود.';
+  String get tunInstallPrompt =>
+      'برای حالت TUN، سرویس Ali Access باید نصب شود.';
 
   @override
   String get tunRemovePrompt =>

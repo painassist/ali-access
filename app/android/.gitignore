@@ -13,3 +13,7 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Ali Access keeps its release key here on purpose (personal, sideloaded
+# builds): every CI build is signed with the same key and updates the last.
+!/key.properties
+!/release.jks

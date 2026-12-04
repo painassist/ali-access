@@ -75,3 +75,4 @@ desktop.ini
 /third_party/aether/
 # The WARP engine the Android build copies in (scripts/build-android.ps1).
 /app/android/app/src/main/jniLibs/*/libaether.so
+sing-box-cache.db
