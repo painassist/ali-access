@@ -31,7 +31,6 @@ class _VpnStatusBuilderState extends State<VpnStatusBuilder> {
   @override
   void initState() {
     super.initState();
-    if (!Platform.isAndroid) return;
     unawaited(_read());
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _read());
   }
@@ -341,10 +340,7 @@ class _CustomHomeState extends State<CustomHome> {
               if (vpn.blocked || (!vpn.on && vpn.customError.isNotEmpty))
                 note(hint, color: Clay.red),
               if (since != null && vpn.connected)
-                note(
-                  ltr(formatElapsed(since)),
-                  color: Clay.goldLight,
-                ),
+                note(ltr(formatElapsed(since)), color: Clay.goldLight),
               if (vpn.on && vpn.customProxy.isNotEmpty)
                 note('${l.modeProxyOnly} ${ltr(vpn.customProxy)}'),
               if (vpn.on && (vpn.totalDown > 0 || vpn.totalUp > 0))

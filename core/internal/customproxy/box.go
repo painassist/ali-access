@@ -23,6 +23,7 @@ import (
 	"github.com/sagernet/sing-box/log"
 	"github.com/sagernet/sing-box/option"
 	sjson "github.com/sagernet/sing/common/json"
+	M "github.com/sagernet/sing/common/metadata"
 	N "github.com/sagernet/sing/common/network"
 	"github.com/sagernet/sing/service"
 )
@@ -489,3 +490,19 @@ func (r *Runner) Describe() string {
 	return fmt.Sprintf("%s %s:%d", r.Profile.Type, r.Profile.Server, r.Profile.Port)
 }
 
+// Dial opens a TCP connection to authority (host:port) through the running
+// profile's outbound: the desktop core's proxy uses it as its upstream when
+// My configs carry the traffic.
+func (r *Runner) Dial(ctx context.Context, authority string) (net.Conn, error) {
+	r.mu.Lock()
+	instance := r.instance
+	r.mu.Unlock()
+	if instance == nil {
+		return nil, errors.New("my config is not running")
+	}
+	dialer, ok := lookupDialer(instance, "out0")
+	if !ok {
+		return nil, errors.New("no outbound")
+	}
+	return dialer.DialContext(ctx, N.NetworkTCP, M.ParseSocksaddr(authority))
+}

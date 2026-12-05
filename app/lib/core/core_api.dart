@@ -382,6 +382,49 @@ class CoreApi {
   /// own proxy setting back. The API keeps running.
   Future<void> setPower(bool on) => _json('POST', '/api/power', {'on': on});
 
+  // My configs on the desktop: sing-box in the core in place of Mozilla
+  // (core/internal/service/custom.go).
+
+  /// The engine, the chosen config, and its state (VpnStatus's fields).
+  Future<Map<String, Object?>> custom() => _json('GET', '/api/custom');
+
+  /// Changes the engine and the chosen config; null fields stay.
+  Future<Map<String, Object?>> setCustom({
+    String? engine,
+    String? link,
+    String? name,
+  }) => _json('PUT', '/api/custom', {
+    'engine': ?engine,
+    'link': ?link,
+    'name': ?name,
+  });
+
+  /// {"profiles": [...], "failed": n} as JSON text.
+  Future<String> customParse(String text) async => jsonEncode(
+    await _json('POST', '/api/custom/parse', {'text': text}, _slow),
+  );
+
+  /// A JSON array of {"ms", "error"}.
+  Future<String> customTest(
+    List<String> links,
+    String mode,
+    int timeoutMs,
+  ) async {
+    final m = await _json('POST', '/api/custom/test', {
+      'links': links,
+      'mode': mode,
+      'timeout_ms': timeoutMs,
+    }, _slowest);
+    return jsonEncode(m['results'] ?? const []);
+  }
+
+  /// The real delay through the running config, or -1.
+  Future<int> customCheck() async {
+    final m = await _json('POST', '/api/custom/check', const {}, _slow);
+    final ms = m['ms'];
+    return ms is num ? ms.toInt() : -1;
+  }
+
   /// Turns the proxy on as the app's auto-connect at startup: with the
   /// system proxy set, the core sets it only once a test passes.
   Future<void> autoConnect() =>

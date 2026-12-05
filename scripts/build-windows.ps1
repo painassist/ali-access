@@ -1,12 +1,14 @@
+# Ali Access Max (based on Arman VPN, GPL-3.0): the same build, under our
+# name, with the core built with sing-box's protocols for My configs.
 # Builds the Windows app with its core into dist\:
-# - Arman-VPN-<version>\: arman-vpn.exe (the Flutter app),
+# - Ali-Access-Max-<version>\: arman-vpn.exe (the Flutter app),
 #   core\arman-vpn-core.exe (the Go core, which the app starts with -app),
 #   and core\arman-vpn-tun.exe (the TUN service, which the app or Setup
 #   installs; scripts\build-windows-tun.ps1 says how it is signed), to run
 #   here;
-# - Arman-VPN-<version>-Windows-x64.zip: the portable app, an "Arman VPN"
+# - Ali-Access-<version>-Windows-x64.zip: the portable app, an "Ali Access Max"
 #   folder to unpack anywhere (or over an older one);
-# - Arman-VPN-<version>-Windows-Setup-x64.exe: the installer
+# - Ali-Access-Max-<version>-Windows-Setup-x64.exe: the installer
 #   (app\windows\installer\arman-vpn.iss, Inno Setup 6).
 # The app keeps its data (accounts, settings, logs) in user-data beside it.
 # The zip and the installer are made from a clean copy, never with a
@@ -26,7 +28,7 @@ $match = Select-String -Path "$root\app\pubspec.yaml" -Pattern '^version:\s*(\d+
 if (-not $match) { throw 'No version in app\pubspec.yaml' }
 $version = $match.Matches[0].Groups[1].Value
 if ($AppVersion) { $version = $AppVersion }
-$out = "$root\dist\Arman-VPN-$version"
+$out = "$root\dist\Ali-Access-Max-$version"
 if (Test-Path $out) { throw "$out already exists; bump the version in app\pubspec.yaml" }
 
 # Inno Setup's compiler: ISCC on the PATH, else its usual places.
@@ -80,11 +82,10 @@ try {
         $local = & "$PSScriptRoot\build-local.ps1"
     }
     $ldflags += $local.Ldflags
-    if ($local.Tags.Count -gt 0) {
-        go build -trimpath -tags ($local.Tags -join ',') -ldflags $ldflags -o "$out\core\arman-vpn-core.exe" ./cmd/arman-vpn-core
-    } else {
-        go build -trimpath -ldflags $ldflags -o "$out\core\arman-vpn-core.exe" ./cmd/arman-vpn-core
-    }
+    # sing-box's protocols for My configs (internal/customproxy), as the
+    # Android library has them.
+    $tags = @('with_quic', 'with_utls', 'with_wireguard', 'with_gvisor') + $local.Tags
+    go build -trimpath -tags ($tags -join ',') -ldflags $ldflags -o "$out\core\arman-vpn-core.exe" ./cmd/arman-vpn-core
     if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
     & "$PSScriptRoot\build-windows-tun.ps1" -Version $version -Out "$out\core" -PublicKey $public
 } finally { Pop-Location }
@@ -101,22 +102,27 @@ if (Test-Path $warpEngine) {
 
 # A clean copy named as the user sees it, for the zip and the installer.
 $stage = "$root\dist\.stage-$version"
-$app = "$stage\Arman VPN"
+$app = "$stage\Ali Access Max"
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $app | Out-Null
 Get-ChildItem $out -Force | Where-Object { $_.Name -notin 'user-data', 'portable' } | Copy-Item -Destination $app -Recurse
-try {
-    # The zip also carries the app and the core under their names before
-    # 1.0.9, which the update of those versions checks for and starts: a
-    # copy of the app, which starts the one under the new name, and an
-    # empty file (core\internal\update\legacy.go). The installer does not.
-    Copy-Item "$app\arman-vpn.exe" "$app\firefox-vpn.exe"
-    New-Item -ItemType File "$app\core\firefox-vpn-core.exe" | Out-Null
-    $zip = "$root\dist\Arman-VPN-$version-Windows-x64.zip"
-    Compress-Archive -Path $app -DestinationPath $zip -CompressionLevel Optimal -Force
-    Remove-Item "$app\firefox-vpn.exe", "$app\core\firefox-vpn-core.exe"
+# The license (GPL-3.0) and the credit to Arman VPN go with the app.
+Copy-Item "$root\LICENSE" "$app\LICENSE.txt"
+Set-Content -Path "$app\NOTICE.txt" -Encoding utf8 -Value @"
+Ali Access Max $version
+https://github.com/painassist/ali-access
 
-    $setupName = "Arman-VPN-$version-Windows-Setup-x64"
+Based on Arman VPN by Arman (https://github.com/armanlife/arman-vpn-client),
+licensed under the GNU General Public License v3.0 (LICENSE.txt).
+My configs run on sing-box (https://github.com/SagerNet/sing-box, GPL-3.0).
+"@
+try {
+    # The zip's name is the one the core's update looks for
+    # (core\internal\update: Ali-Access-<version>-Windows-x64.zip).
+    $zip = "$root\dist\Ali-Access-$version-Windows-x64.zip"
+    Compress-Archive -Path $app -DestinationPath $zip -CompressionLevel Optimal -Force
+
+    $setupName = "Ali-Access-Max-$version-Windows-Setup-x64"
     & $iscc /Q "/DAppVersion=$version" "/DSourceDir=$app" "/DOutputDir=$root\dist" "/DOutputName=$setupName" "$root\app\windows\installer\arman-vpn.iss"
     if ($LASTEXITCODE -ne 0) { throw 'the installer did not build' }
 } finally { Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue }

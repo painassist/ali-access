@@ -100,7 +100,10 @@ func (d *Daemon) retryConnect(attempt *connectAttempt) {
 	ticker := time.NewTicker(connectPoll)
 	defer ticker.Stop()
 	for attempt.ctx.Err() == nil {
-		if engine := d.currentEngine(); engine != nil {
+		if engine := d.currentEngine(); engine != nil && engine.custom != nil {
+			d.markConnected(engine, attempt)
+			return
+		} else if engine != nil {
 			if _, release, err := d.useController(engine, wakeForClient); err == nil {
 				release()
 				d.markConnected(engine, attempt)

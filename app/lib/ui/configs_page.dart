@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -295,8 +296,11 @@ class _ConfigsPageState extends State<ConfigsPage> {
           children: [
             for (final (icon, label, action) in [
               (Icons.content_paste_rounded, l.configsPaste, _pasteClipboard),
-              (Icons.qr_code_scanner_rounded, l.configsScanQr, _scanQr),
-              (Icons.image_outlined, l.configsQrImage, _qrFromImage),
+              // The camera and the QR reader are the phone's.
+              if (Platform.isAndroid) ...[
+                (Icons.qr_code_scanner_rounded, l.configsScanQr, _scanQr),
+                (Icons.image_outlined, l.configsQrImage, _qrFromImage),
+              ],
               (
                 Icons.rss_feed_rounded,
                 l.configsAddSubscription,

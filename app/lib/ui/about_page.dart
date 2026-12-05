@@ -166,6 +166,37 @@ class _AboutPageState extends State<AboutPage> {
                   ),
                 ],
               ),
+              // The credit the GPL asks to keep: Ali Access Max is built on
+              // Arman VPN, and is GPL-3.0 like it.
+              const Divider(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Based on Arman VPN',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'By Arman. Licensed under the GNU GPL v3.0.',
+                          style: muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => openLink(
+                      context,
+                      'https://github.com/armanlife/arman-vpn-client',
+                    ),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    label: const Text('Arman VPN'),
+                  ),
+                ],
+              ),
               if (Platform.isAndroid) ...[
                 const Divider(height: 24),
                 Row(

@@ -1268,7 +1268,7 @@ class _PhoneHome extends StatelessWidget {
     final page = VpnStatusBuilder(
       builder: (context, vpn) => ValueListenableBuilder<String>(
         valueListenable: AndroidCore.engine,
-        builder: (context, engine, _) => Platform.isAndroid && engine == 'custom'
+        builder: (context, engine, _) => engine == 'custom'
             ? CustomHome(
                 vpn: vpn,
                 onOpenConfigs: onOpenConfigs,
@@ -1415,9 +1415,7 @@ class _PhoneHome extends StatelessWidget {
                 palette: p,
                 child: Text(
                   '${l.publicIp} ${ltr(ip)}',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: p.muted,
-                  ),
+                  style: theme.textTheme.labelLarge?.copyWith(color: p.muted),
                 ),
               ),
             if (status.upstreamProxy.isNotEmpty)
@@ -1462,9 +1460,7 @@ class _PhoneHome extends StatelessWidget {
         // A start failure's hint is general; the core's reason is
         // on a long press.
         Tooltip(
-          message:
-              !status.connectPending &&
-                  status.state.phase == Phase.error
+          message: !status.connectPending && status.state.phase == Phase.error
               ? status.state.message
               : '',
           child: Text(
@@ -1482,18 +1478,14 @@ class _PhoneHome extends StatelessWidget {
               palette: p,
               child: Text(
                 '${l.modeProxyOnly} ${ltr('127.0.0.1:${portOf(proxy.listen) ?? 10810}')}',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: p.muted,
-                ),
+                style: theme.textTheme.labelLarge?.copyWith(color: p.muted),
               ),
             ),
           ),
         ),
-      if (failure?.code == Failure.unreachable &&
-          onOpenConnection != null)
+      if (failure?.code == Failure.unreachable && onOpenConnection != null)
         _ConnectionSettingsButton(onPressed: onOpenConnection!),
-      if (failure?.code == Failure.upstreamProxy &&
-          onOpenUpstreamProxy != null)
+      if (failure?.code == Failure.upstreamProxy && onOpenUpstreamProxy != null)
         _ConnectionSettingsButton(
           onPressed: onOpenUpstreamProxy!,
           label: AppLocalizations.of(context).upstreamProxy,
@@ -1520,10 +1512,7 @@ class _PhoneHome extends StatelessWidget {
           status.systemProxySet &&
           status.systemProxyTakenBy != null)
         problem(
-          _SystemProxyTakenNote(
-            core: core,
-            by: status.systemProxyTakenBy!,
-          ),
+          _SystemProxyTakenNote(core: core, by: status.systemProxyTakenBy!),
         ),
       if (status.state.proxyPortBlocked) ...[
         const SizedBox(height: 12),
@@ -1535,10 +1524,7 @@ class _PhoneHome extends StatelessWidget {
                 taken: status.state.address,
               );
               if (port != null && context.mounted) {
-                await runShowingErrors(
-                  context,
-                  () => core.setProxyPort(port),
-                );
+                await runShowingErrors(context, () => core.setProxyPort(port));
               }
             },
             icon: const Icon(Icons.settings_ethernet_rounded),
@@ -1592,11 +1578,9 @@ class _PhoneHome extends StatelessWidget {
                                 );
                               }
                               await AndroidCore.setRoutingEnabled(true);
-                              AndroidCore.appRoutingMode.value =
-                                  'selected';
+                              AndroidCore.appRoutingMode.value = 'selected';
                               try {
-                                final r =
-                                    await AndroidCore.appRouting();
+                                final r = await AndroidCore.appRouting();
                                 AndroidCore.selectedAppsCount.value =
                                     r.chosenCount;
                               } catch (_) {}
@@ -1607,9 +1591,7 @@ class _PhoneHome extends StatelessWidget {
                                   () => AndroidCore.setMode('vpn'),
                                 );
                               }
-                              await AndroidCore.setRoutingEnabled(
-                                false,
-                              );
+                              await AndroidCore.setRoutingEnabled(false);
                               AndroidCore.appRoutingMode.value = 'all';
                             }
                           },
@@ -1662,26 +1644,17 @@ class _PhoneHome extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.tune_rounded,
-                              size: 14,
-                              color: accent,
-                            ),
+                            Icon(Icons.tune_rounded, size: 14, color: accent),
                             const SizedBox(width: 6),
                             Text(
                               '${l.proxyPort}: $port',
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: p.text,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: p.text,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             const SizedBox(width: 6),
-                            Icon(
-                              Icons.edit_outlined,
-                              size: 13,
-                              color: p.muted,
-                            ),
+                            Icon(Icons.edit_outlined, size: 13, color: p.muted),
                           ],
                         ),
                       ),
@@ -1706,21 +1679,16 @@ class _PhoneHome extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.apps_rounded,
-                              size: 14,
-                              color: accent,
-                            ),
+                            Icon(Icons.apps_rounded, size: 14, color: accent),
                             const SizedBox(width: 6),
                             Text(
                               l.selectedAppsCount(
                                 '${AndroidCore.selectedAppsCount.value}',
                               ),
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: p.text,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: p.text,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             const SizedBox(width: 4),
                             Icon(

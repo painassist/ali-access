@@ -115,7 +115,7 @@ func (d *Daemon) runAutoConnect(attempt chan struct{}) {
 		if !current() {
 			return
 		}
-		if autoConnectProbe(d) {
+		if d.customEngineRunning() || autoConnectProbe(d) {
 			d.mu.Lock()
 			if d.autoConnect == attempt {
 				d.autoConnect = nil

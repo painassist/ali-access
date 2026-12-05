@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'android_core.dart';
 import 'core_api.dart';
 import 'remote_flags.dart';
 import 'models.dart';
@@ -121,6 +122,8 @@ class CoreController extends ChangeNotifier {
       final api = _api ??= await _connect();
       // Flags the app does not carry come from this core.
       RemoteFlags.use(api);
+      // My configs on the desktop run in this core.
+      AndroidCore.useDesktop(api);
       final next = await api.status();
       final readAccounts = accountsToo || accounts == null || _tick % 3 == 0;
       _tick++;

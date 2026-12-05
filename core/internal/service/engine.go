@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/armanlife/arman-vpn-client/core/internal/config"
+	"github.com/armanlife/arman-vpn-client/core/internal/customproxy"
 	"github.com/armanlife/arman-vpn-client/core/internal/logx"
 	"github.com/armanlife/arman-vpn-client/core/internal/proxy"
 	"github.com/armanlife/arman-vpn-client/core/internal/serverlist"
@@ -60,6 +61,9 @@ type proxyEngine struct {
 	// the first wake replaces with the real one.
 	selected        proxy.Candidate
 	selectionSource string
+	// custom is sing-box carrying the traffic in place of Mozilla (My
+	// configs on the desktop, custom.go); nil for Mozilla.
+	custom *customproxy.Runner
 }
 
 // selection returns the engine's location and how it was chosen.
@@ -79,6 +83,9 @@ func (d *Daemon) startEngine() (*proxyEngine, error) {
 	ln, err := listenTCP(ListenerProxy, cfg.Proxy.Listen)
 	if err != nil {
 		return nil, err
+	}
+	if sel := d.customSelection(); sel.active() {
+		return d.startCustomEngine(cfg, ln, sel)
 	}
 	if d.mgr.Len() == 0 {
 		_ = ln.Close()
@@ -465,6 +472,9 @@ func (e *proxyEngine) stop() {
 		logx.Warn("writing status file failed path=%s err=%s", e.statusFile, logx.Err(err))
 	}
 	e.routed.Close()
+	if e.custom != nil {
+		e.custom.Close()
+	}
 }
 
 const serverListFreshFor = 24 * time.Hour

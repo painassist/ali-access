@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -103,6 +107,22 @@ class VpnNotAllowed implements Exception {
 class AndroidCore {
   static const _channel = MethodChannel('app/android');
 
+  /// The desktop core (Windows, Linux, macOS): My configs run there, in
+  /// place of the phone's VPN service. Set once the app reaches the core.
+  static CoreApi? _desktop;
+
+  static void useDesktop(CoreApi api) {
+    if (Platform.isAndroid || identical(_desktop, api)) return;
+    _desktop = api;
+    unawaited(loadEngine());
+  }
+
+  static CoreApi get _desktopApi =>
+      _desktop ?? (throw const CoreApiException(0, 'The core is starting'));
+
+  /// Desktop: what the core runs, for the home page and My configs.
+  static bool get _onDesktop => !Platform.isAndroid;
+
   /// A Quick Settings long-press returns the existing UI to Home.
   static final homeRequests = ValueNotifier<int>(0);
 
@@ -168,6 +188,7 @@ class AndroidCore {
   /// Turns the VPN on (asking the user for the VPN permission the first
   /// time) or off. It throws [VpnNotAllowed] when the user refuses.
   static Future<void> setOn(bool on) async {
+    if (_onDesktop) return _desktopApi.setPower(on);
     try {
       await _channel.invokeMethod<void>('setOn', {'on': on});
     } on PlatformException catch (e) {
@@ -324,6 +345,15 @@ class AndroidCore {
   static final engine = ValueNotifier<String>('mozilla');
 
   static Future<void> loadEngine() async {
+    if (_onDesktop) {
+      try {
+        final m = await _desktop?.custom();
+        if (m != null) engine.value = '${m['engine'] ?? 'mozilla'}';
+      } on Object {
+        // The core is not there yet: read when it is (useDesktop).
+      }
+      return;
+    }
     try {
       engine.value = await _channel.invokeMethod<String>('engine') ?? 'mozilla';
       killSwitch.value =
@@ -336,6 +366,12 @@ class AndroidCore {
   /// Keeps what carries the traffic; a running VPN is turned off and on
   /// again with it.
   static Future<void> setEngine(String value, {required bool wasOn}) async {
+    if (_onDesktop) {
+      // The core restarts its proxy with the change.
+      await _desktopApi.setCustom(engine: value);
+      engine.value = value;
+      return;
+    }
     if (wasOn) await setOn(false);
     await _channel.invokeMethod<void>('setEngine', {'engine': value});
     engine.value = value;
@@ -344,6 +380,10 @@ class AndroidCore {
 
   /// The chosen config: its link and name, both '' for none.
   static Future<(String, String)> customProfile() async {
+    if (_onDesktop) {
+      final m = await _desktopApi.custom();
+      return ('${m['link'] ?? ''}', '${m['name'] ?? ''}');
+    }
     final m =
         await _channel.invokeMapMethod<String, Object?>('customProfile') ??
         const {};
@@ -351,14 +391,23 @@ class AndroidCore {
   }
 
   /// Chooses the config a VPN on My configs uses (at once when it runs).
-  static Future<void> setCustomProfile(String link, String name) => _channel
-      .invokeMethod<void>('setCustomProfile', {'link': link, 'name': name});
+  static Future<void> setCustomProfile(String link, String name) async {
+    if (_onDesktop) {
+      await _desktopApi.setCustom(link: link, name: name);
+      return;
+    }
+    await _channel.invokeMethod<void>('setCustomProfile', {
+      'link': link,
+      'name': name,
+    });
+  }
 
   /// The links in pasted text or a subscription's body, as JSON:
   /// {"profiles": [...], "failed": n}.
-  static Future<String> customParse(String text) async =>
-      await _channel.invokeMethod<String>('customParse', {'text': text}) ??
-      '{"profiles":[],"failed":0}';
+  static Future<String> customParse(String text) async => _onDesktop
+      ? await _desktopApi.customParse(text)
+      : await _channel.invokeMethod<String>('customParse', {'text': text}) ??
+            '{"profiles":[],"failed":0}';
 
   /// Measures [links]: mode 'url' (a page fetched through each) or 'tcp'.
   /// JSON array of {"ms", "error"}.
@@ -366,20 +415,27 @@ class AndroidCore {
     String linksJson, {
     String mode = 'url',
     int timeoutMs = 6000,
-  }) async =>
-      await _channel.invokeMethod<String>('customTest', {
-        'links': linksJson,
-        'mode': mode,
-        'timeout': timeoutMs,
-      }) ??
-      '[]';
+  }) async => _onDesktop
+      ? await _desktopApi.customTest(
+          [for (final l in jsonDecode(linksJson) as List<Object?>) '$l'],
+          mode,
+          timeoutMs,
+        )
+      : await _channel.invokeMethod<String>('customTest', {
+              'links': linksJson,
+              'mode': mode,
+              'timeout': timeoutMs,
+            }) ??
+            '[]';
 
   /// The real delay through the running config, or -1.
-  static Future<int> customCheck() async =>
-      await _channel.invokeMethod<int>('customCheck') ?? -1;
+  static Future<int> customCheck() async => _onDesktop
+      ? await _desktopApi.customCheck()
+      : await _channel.invokeMethod<int>('customCheck') ?? -1;
 
   /// The VPN service's state, for the home page: polled while it shows.
   static Future<VpnStatus> vpnStatus() async {
+    if (_onDesktop) return VpnStatus.fromMap(await _desktopApi.custom());
     final m =
         await _channel.invokeMapMethod<String, Object?>('vpnStatus') ??
         const {};

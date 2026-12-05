@@ -1,6 +1,10 @@
-# Ali Access: builds the Android APK and publishes it as a GitHub release.
-# Based on Arman VPN (GPL-3.0).
-name: Android
+# Ali Access Max: builds the Android APKs and the Windows app (Setup and
+# portable zip), then publishes them together as one GitHub release,
+# build-<run number>. Based on Arman VPN (GPL-3.0); the Windows build is
+# upstream's (scripts/build-windows.ps1, Inno Setup 6, the pinned WARP
+# engine), under our name. The file keeps its name so the run numbers, and
+# so the release tags, go on from the earlier builds.
+name: Build
 
 on:
   push:
@@ -17,6 +21,8 @@ env:
 jobs:
   android:
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - id: version
@@ -85,9 +91,92 @@ jobs:
         with:
           name: android
           path: out/*
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        shell: bash
+        run: echo "version=$(sed -n 's/^version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' app/pubspec.yaml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Inno Setup
+        run: choco upgrade innosetup -y --no-progress
+      # The WARP engine for Windows, pinned (.github/actions/warp-engine).
+      - name: WARP engine
+        uses: ./.github/actions/warp-engine
+        with:
+          platforms: windows-x86_64.zip=windows-x64
+      - name: Build
+        shell: pwsh
+        # No update signing key: the core and the TUN service take no
+        # updates (core/internal/signing), so this app never installs a
+        # build from anywhere by itself. No Authenticode certificate either:
+        # Windows SmartScreen warns about the unsigned Setup.
+        run: ./scripts/build-windows.ps1
+      - name: Release names
+        shell: pwsh
+        run: |
+          $v = '${{ steps.version.outputs.version }}'
+          New-Item -ItemType Directory out | Out-Null
+          Move-Item "dist/Ali-Access-$v-Windows-x64.zip" out/Ali-Access-Max-Windows-x64.zip
+          Move-Item "dist/Ali-Access-Max-$v-Windows-Setup-x64.exe" out/Ali-Access-Max-Setup-x64.exe
+          Get-ChildItem out | Format-Table Name, Length
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    needs: [android, windows]
+    # The APKs go out even when the Windows build failed; a Windows build
+    # run again later adds its files to the same release.
+    if: always() && needs.android.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - name: Checksums
+        working-directory: release
+        run: |
+          rm -f SHA256SUMS.txt
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           tag="build-${{ github.run_number }}"
-          gh release create "$tag" out/*.apk --title "Ali Access Max ${{ steps.version.outputs.version }} (build ${{ github.run_number }})" --notes "Ali Access for Android. Based on Arman VPN (GPL-3.0). Signed with the Ali Access release key (SHA-256 06:21:02:84:D7:54:38:C2:BC:1D:B4:F7:1B:68:CA:5A:14:ED:DD:56:58:2F:42:33:5E:D6:30:D8:CA:C7:36:53)." --target "${{ github.sha }}" --latest
+          v='${{ needs.android.outputs.version }}'
+          windows='${{ needs.windows.result }}'
+          if [ "$windows" = success ]; then
+            win="Windows: Ali-Access-Max-Setup-x64.exe (installer, no administrator rights needed; the TUN mode asks for them once) or Ali-Access-Max-Windows-x64.zip (portable). Not code-signed: Windows SmartScreen may say \"Windows protected your PC\"; choose More info, then Run anyway."
+          else
+            win="Windows: this build did not finish ($windows)."
+          fi
+          cat > notes.md <<EOF
+          Ali Access Max $v (build ${{ github.run_number }}). Based on Arman VPN by Arman (GPL-3.0).
+
+          Android: the APKs, signed with the Ali Access release key (SHA-256 06:21:02:84:D7:54:38:C2:BC:1D:B4:F7:1B:68:CA:5A:14:ED:DD:56:58:2F:42:33:5E:D6:30:D8:CA:C7:36:53).
+
+          $win
+          EOF
+          sed -i 's/^          //' notes.md
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" release/* --clobber
+            gh release edit "$tag" --notes-file notes.md
+          else
+            gh release create "$tag" release/* --title "Ali Access Max $v (build ${{ github.run_number }})" --notes-file notes.md --target "${{ github.sha }}" --latest
+          fi

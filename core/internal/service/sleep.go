@@ -135,6 +135,9 @@ func (e *proxyEngine) retryNow() {
 // useController returns the engine's controller, waking the engine when
 // it sleeps, and marks it in use until release is called.
 func (d *Daemon) useController(e *proxyEngine, why wakeReason) (c *proxy.Controller, release func(), err error) {
+	if e.custom != nil {
+		return nil, nil, errCustomEngine
+	}
 	if c := e.reserve(); c != nil {
 		return c, e.releaseFunc(), nil
 	}

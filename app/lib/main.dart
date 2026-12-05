@@ -24,6 +24,10 @@ Future<void> main(List<String> args) async {
   if (Platform.isAndroid) return runAndroid();
   final dataDir = CoreLocator.dataDir(args);
   final settings = await AppSettings.load(dataDir);
+  // My configs (sing-box in the core): the list is the app's, beside its
+  // settings.
+  await ConfigStore.instance.load(dataDir);
+  ConfigStore.instance.startAutoUpdate();
   final process = CoreProcess(
     executable: CoreProcess.executableFrom(args),
     dataDir: dataDir,
