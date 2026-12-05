@@ -2,7 +2,7 @@ name: arman_vpn
 description: "Cross-platform shell for the Go VPN core"
 publish_to: 'none'
 
-version: 1.1.0+246
+version: 1.2.0+247
 
 environment:
   sdk: ^3.13.5
@@ -39,8 +39,21 @@ flutter:
     # Cloudflare's cloud, which stands for WARP (its own logo).
     - assets/brand/cloudflare.svg
     - assets/fonts/Inter/OFL.txt
+    # The claymation home's artwork and clay texture.
+    - assets/clay/
+    # Fredoka (SIL Open Font License 1.1, assets/fonts/Fredoka/OFL.txt).
+    - assets/fonts/Fredoka/OFL.txt
 
   fonts:
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka/Fredoka-400.ttf
+        - asset: assets/fonts/Fredoka/Fredoka-500.ttf
+          weight: 500
+        - asset: assets/fonts/Fredoka/Fredoka-600.ttf
+          weight: 600
+        - asset: assets/fonts/Fredoka/Fredoka-700.ttf
+          weight: 700
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter/Inter-Regular.ttf

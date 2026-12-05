@@ -10,7 +10,7 @@ class AppLocalizationsBn extends AppLocalizations {
   AppLocalizationsBn([String locale = 'bn']) : super(locale);
 
   @override
-  String get appTitle => 'Ali Access';
+  String get appTitle => 'Ali Access Max';
 
   @override
   String get navOverview => 'সারসংক্ষেপ';
@@ -2189,4 +2189,35 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get sessionTraffic => 'This session';
+
+  @override
+  String get homeVpnConnected => 'VPN Connected';
+
+  @override
+  String get homeAutoConnect => 'Auto Connect';
+
+  @override
+  String get homeAutoConnectOn =>
+      'Auto Connect is on: the fastest server is chosen when you connect';
+
+  @override
+  String get homeAutoConnectOff => 'Auto Connect is off';
+
+  @override
+  String get homeMenu => 'Menu';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get notificationsEmpty => 'You\'re all caught up';
+
+  @override
+  String get homePing => 'Ping';
+
+  @override
+  String get drawerSubscriptions => 'Subscriptions';
+
+  @override
+  String get drawerHome => 'Home';
 }

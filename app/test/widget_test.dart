@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arman_vpn/ui/clay.dart';
 import 'package:arman_vpn/ui/shield_button.dart';
 import 'package:arman_vpn/app_info.dart';
 import 'package:arman_vpn/app_settings.dart';
@@ -2782,10 +2783,8 @@ void main() {
       AndroidCore.homeRequests.value++;
       await tester.pumpAndSettle();
       expect(find.byType(AppBar), findsNothing);
-      expect(
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        0,
-      );
+      // Home: the clay power button, no tab bar.
+      expect(find.byType(ClayPowerButton), findsOneWidget);
       expect(find.text('Data used'), findsOneWidget);
       expect(api.on, wasOn);
       await tester.pumpWidget(const SizedBox());
@@ -2814,7 +2813,7 @@ void main() {
           await tester.pumpAndSettle();
           final rail = find.byType(NavigationRail);
           final theme = Theme.of(tester.element(rail));
-          final expected = language == 'en' ? 'Inter' : 'Vazirmatn';
+          final expected = language == 'en' ? 'Fredoka' : 'Vazirmatn';
           expect(theme.textTheme.labelLarge!.fontFamily, expected);
           for (final label
               in language == 'en'
@@ -2851,7 +2850,8 @@ void main() {
     core.start();
     await tester.pumpAndSettle();
 
-    expect(find.text('Home'), findsOneWidget);
+    // The claymation home: its Settings tile opens the settings.
+    expect(find.byType(ClayPowerButton), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Logs'), findsNothing);
 
@@ -2967,7 +2967,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // On, with no system proxy: connected, not "proxy only".
-    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('VPN Connected'), findsOneWidget);
     // Connected through the recommended location: the exit's country,
     // without the city, under "Recommended location".
     expect(find.text('Recommended location'), findsOneWidget);
@@ -2997,7 +2997,7 @@ void main() {
     await tester.tap(find.byTooltip('Tap to connect'));
     await tester.pumpAndSettle();
     expect(api.on, isTrue);
-    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('VPN Connected'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     core.dispose();
@@ -3037,21 +3037,22 @@ void main() {
     // No internet: the proxy runs, but the VPN does not claim to work.
     expect(find.text('Connecting…'), findsOneWidget);
     expect(find.textContaining("Couldn't connect"), findsOneWidget);
-    expect(find.text('Connected'), findsNothing);
+    expect(find.text('VPN Connected'), findsNothing);
 
     // The internet is back: the next test confirms it.
     api.online = true;
     await core.runTest();
     await tester.pumpAndSettle();
-    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('VPN Connected'), findsOneWidget);
 
     // Wi-Fi and mobile data off: Android says so, and the app at once,
     // without a test.
     api.noNetwork = true;
     await core.refresh();
     await tester.pumpAndSettle();
-    expect(find.textContaining('No internet connection'), findsOneWidget);
-    expect(find.text('Connected'), findsNothing);
+    // In the pill and in the box under the tiles.
+    expect(find.textContaining('No internet connection'), findsWidgets);
+    expect(find.text('VPN Connected'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     core.dispose();
@@ -4257,7 +4258,7 @@ void _connectingRingTests() {
   );
 
   Finder shield(ShieldState state) => find.byWidgetPredicate(
-    (w) => w is ShieldButton && w.state == state,
+    (w) => w is ClayPowerButton && w.state == state,
   );
 
   // The phone's switch is the Ali Access shield: off, connecting with its
@@ -4298,7 +4299,7 @@ void _connectingRingTests() {
     await core.refresh();
     await core.runTest();
     await tester.pumpAndSettle();
-    expect(find.text(l.stateConnected), findsOneWidget);
+    expect(find.text(l.homeVpnConnected), findsOneWidget);
     expect(shield(ShieldState.connected), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());

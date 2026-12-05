@@ -15,8 +15,8 @@ import '../core/ports.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
 import 'browser_signin.dart';
-import 'brand.dart';
 import 'bypass_apps_page.dart';
+import 'clay.dart';
 import 'home_extras.dart';
 import 'shield_button.dart';
 import 'connection_mode.dart';
@@ -38,10 +38,19 @@ class OverviewPage extends StatelessWidget {
     this.onOpenUpstreamProxy,
     this.onOpenConfigs,
     this.phone = false,
+    this.chrome = const ClayChrome(),
+    this.onOpenAbout,
   });
 
   final CoreController core;
   final AppSettings settings;
+
+  /// The phone home's menu, tiles and bell; the bell's sheet is filled
+  /// here.
+  final ClayChrome chrome;
+
+  /// The about page, with its update check (from the bell's sheet).
+  final VoidCallback? onOpenAbout;
 
   /// The phone layout: a colored hero and the data left (_PhoneHome).
   final bool phone;
@@ -73,6 +82,8 @@ class OverviewPage extends StatelessWidget {
         onOpenConnection: onOpenConnection,
         onOpenUpstreamProxy: onOpenUpstreamProxy,
         onOpenConfigs: onOpenConfigs,
+        chrome: chrome,
+        onOpenAbout: onOpenAbout,
       );
     }
     return _DesktopHome(
@@ -1081,9 +1092,15 @@ class _PhoneHome extends StatelessWidget {
     this.onOpenConnection,
     this.onOpenUpstreamProxy,
     this.onOpenConfigs,
+    this.chrome = const ClayChrome(),
+    this.onOpenAbout,
   });
 
   final VoidCallback? onOpenConfigs;
+
+  /// The menu, the bell and the tiles of the home screen.
+  final ClayChrome chrome;
+  final VoidCallback? onOpenAbout;
   final CoreController core;
   final CoreStatus status;
 
@@ -1129,44 +1146,144 @@ class _PhoneHome extends StatelessWidget {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final base = Theme.of(context);
-    final p = base.brightness == Brightness.dark
-        ? _HomePalette.night
-        : _HomePalette.day;
-    final page = AnnotatedRegion<SystemUiOverlayStyle>(
-      value: (p.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-          .copyWith(statusBarColor: Colors.transparent),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [p.top, p.bottom],
-          ),
-        ),
-        child: VpnStatusBuilder(
-          builder: (context, vpn) => ValueListenableBuilder<String>(
-            valueListenable: AndroidCore.engine,
-            builder: (context, engine, _) =>
-                Platform.isAndroid && engine == 'custom'
-                ? CustomHome(vpn: vpn, onOpenConfigs: onOpenConfigs)
-                : LayoutBuilder(
-                    builder: (context, box) => SingleChildScrollView(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(minHeight: box.maxHeight),
-                        child: IntrinsicHeight(
-                          child: _content(context, p, box, vpn),
-                        ),
+  /// Something for the bell: an update, its result, or a notice.
+  bool _bellDot([CoreStatus? now]) {
+    final status = now ?? this.status;
+    final release = Updates.available.value;
+    final last = status.update?.last;
+    return (last != null && !Updates.resultSeen.value) ||
+        Updates.failure.value != null ||
+        (release != null &&
+            !settings.updateNoticeHidden(release.version, release.mandatory)) ||
+        homeNotices(status.notices).isNotEmpty;
+  }
+
+  void _showBell(BuildContext context) {
+    const p = _HomePalette.night;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => ListenableBuilder(
+        listenable: Listenable.merge([
+          core,
+          Updates.available,
+          Updates.failure,
+          Updates.resultSeen,
+        ]),
+        builder: (context, _) {
+          final l = AppLocalizations.of(context);
+          final status = core.status;
+          final empty = status == null || !_bellDot(status);
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l.notificationsTitle,
+                    style: Clay.text(22, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 14),
+                  if (status != null) ...[
+                    _UpdateNotice(core: core, settings: settings, palette: p),
+                    _Notices(notices: homeNotices(status.notices)),
+                    _UdpNotice(status: status, settings: settings, palette: p),
+                    _LowQuotaNotice(
+                      core: core,
+                      status: status,
+                      settings: settings,
+                      connected: status.proxyOn,
+                      palette: p,
+                    ),
+                  ],
+                  if (empty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.notifications_none_rounded,
+                            size: 44,
+                            color: Clay.creamMuted,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l.notificationsEmpty,
+                            textAlign: TextAlign.center,
+                            style: Clay.text(16, color: Clay.creamMuted),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-          ),
-        ),
+                  if (onOpenAbout != null)
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          onOpenAbout!();
+                        },
+                        icon: const Icon(Icons.system_update_rounded),
+                        label: Text(l.checkUpdates),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
-    return p.dark ? Theme(data: midnightTheme(base), child: page) : page;
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      Updates.available,
+      Updates.failure,
+      Updates.resultSeen,
+    ]),
+    builder: (context, _) => _build(
+      context,
+      ClayChrome(
+        onMenu: chrome.onMenu,
+        onBell: () => _showBell(context),
+        bellDot: _bellDot(),
+        onServers: chrome.onServers ?? onOpenConfigs ?? onOpenServers,
+        onSplit:
+            chrome.onSplit ??
+            (Platform.isAndroid
+                ? () => _openBypassApps(context)
+                : onOpenConnection),
+        onSettings: chrome.onSettings,
+      ),
+    ),
+  );
+
+  Widget _build(BuildContext context, ClayChrome chrome) {
+    // The claymation home is always dark clay.
+    const p = _HomePalette.night;
+    final page = VpnStatusBuilder(
+      builder: (context, vpn) => ValueListenableBuilder<String>(
+        valueListenable: AndroidCore.engine,
+        builder: (context, engine, _) => Platform.isAndroid && engine == 'custom'
+            ? CustomHome(
+                vpn: vpn,
+                onOpenConfigs: onOpenConfigs,
+                chrome: chrome,
+                extras: [
+                  _UpdateNotice(core: core, settings: settings, palette: p),
+                ],
+              )
+            : LayoutBuilder(
+                builder: (context, box) =>
+                    _content(context, p, box, vpn, chrome),
+              ),
+      ),
+    );
+    return Theme(data: midnightTheme(Theme.of(context)), child: page);
   }
 
   Widget _content(
@@ -1174,6 +1291,7 @@ class _PhoneHome extends StatelessWidget {
     _HomePalette p,
     BoxConstraints box,
     VpnStatus vpn,
+    ClayChrome chrome,
   ) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -1254,546 +1372,498 @@ class _PhoneHome extends StatelessWidget {
         : (tv ? l.tapToConnectTv : l.tapToConnectPhone);
     final place = homeLocation(l, status, connected: connected);
     final mismatch = exitMismatchText(l, status);
-    final top = MediaQuery.paddingOf(context).top;
-    return Stack(
-      children: [
-        // Soft lights in the state's color and two others.
-        Positioned(
-          top: -120,
-          left: -100,
-          child: _Glow(color: accent, size: 360, alpha: p.dark ? 0.22 : 0.20),
+    final state = connected
+        ? ShieldState.connected
+        : (core.switchingProxy || connecting || (on && !failing))
+        ? ShieldState.connecting
+        : (on && (failing || noNetwork))
+        ? ShieldState.error
+        : ShieldState.off;
+    final statusText = switch (state) {
+      ShieldState.connected => l.homeVpnConnected,
+      ShieldState.connecting => l.stateConnecting,
+      ShieldState.error => noNetwork ? l.noNetwork : label,
+      ShieldState.off => l.stateOff,
+    };
+    // Why it is in this state, said when the pill is tapped.
+    final detail = noNetwork
+        ? l.noNetwork
+        : failure != null
+        ? failure.text
+        : gaveUp
+        ? (status.connectFailure == Failure.warp
+              ? l.failWarpGaveUp
+              : failureCodeText(l, status.connectFailure))
+        : look.hint.isNotEmpty
+        ? look.hint
+        : press;
+    final last = core.lastTest;
+    final ping = last != null && last.ok && status.isCurrentTest(last)
+        ? last.responseMs
+        : null;
+    final auto = status.selection.toLowerCase() == 'fastest';
+    final extras = <Widget>[
+      if (connected)
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _HomeDelay(core: core, palette: p),
+            if (ip.isNotEmpty)
+              _HomePill(
+                palette: p,
+                child: Text(
+                  '${l.publicIp} ${ltr(ip)}',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: p.muted,
+                  ),
+                ),
+              ),
+            if (status.upstreamProxy.isNotEmpty)
+              _UpstreamProxyPill(
+                address: status.upstreamProxy,
+                palette: p,
+                onPressed: onOpenUpstreamProxy,
+              ),
+          ],
+        )
+      else if (warpBusy)
+        // WARP coming up, or looking for a new tunnel: a wait, said
+        // before any test fails.
+        problem(
+          _ProblemBox(
+            text: l.failWarp,
+            color: warpOrange,
+            icon: Icons.hourglass_top_rounded,
+            tooltip: '',
+          ),
+        )
+      else if (failing || noNetwork || gaveUp)
+        // Not connecting stands out from the ordinary hints.
+        problem(
+          _ProblemBox(
+            text: noNetwork
+                ? l.noNetwork
+                : failure != null
+                ? failure.text
+                : status.connectFailure == Failure.warp
+                ? l.failWarpGaveUp
+                : failureCodeText(l, status.connectFailure),
+            // WARP still looking for a way through is a wait, not an error.
+            color: warpWait ? warpOrange : p.error,
+            icon: warpWait
+                ? Icons.hourglass_top_rounded
+                : Icons.error_outline_rounded,
+            tooltip: noNetwork ? '' : failure?.detail ?? '',
+          ),
+        )
+      else
+        // A start failure's hint is general; the core's reason is
+        // on a long press.
+        Tooltip(
+          message:
+              !status.connectPending &&
+                  status.state.phase == Phase.error
+              ? status.state.message
+              : '',
+          child: Text(
+            look.hint.isNotEmpty ? look.hint : press,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(color: p.muted),
+          ),
         ),
-        Positioned(
-          top: 160,
-          right: -140,
-          child: _Glow(color: p.second, size: 320, alpha: p.dark ? 0.12 : 0.16),
-        ),
-        Positioned(
-          bottom: -80,
-          left: -60,
-          child: _Glow(color: p.third, size: 300, alpha: p.dark ? 0.10 : 0.12),
-        ),
+      // Where to find the proxy, on a line of its own under the delay.
+      if (connected && proxyOnly && proxy != null)
         Padding(
-          padding: EdgeInsets.fromLTRB(side, top + 14, side, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const AppLogo(size: 30),
-                  const SizedBox(width: 10),
-                  Brand.goldShader(
-                    Text(
-                      l.appTitle,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              SizedBox(height: short ? 4 : 16),
-              Center(
-                child: ShieldButton(
-                  size: short ? 150 : 200,
-                  // A TV starts on the switch, its ring showing.
-                  autofocus: Platform.isAndroid && AndroidCore.isTv,
-                  state: connected
-                      ? ShieldState.connected
-                      : (core.switchingProxy || connecting || (on && !failing))
-                      ? ShieldState.connecting
-                      : (on && (failing || noNetwork))
-                      ? ShieldState.error
-                      : ShieldState.off,
-                  enabled: !core.switchingProxy,
-                  tooltip: press,
-                  // No account yet: the accounts page, which explains
-                  // them and links to Mozilla's sign-up.
-                  onPressed: () => status.totalAccounts == 0
-                      ? _openAccounts(context, core, settings, onOpenAccounts)
-                      : runShowingErrors(context, () => _toggle(on)),
+          padding: const EdgeInsets.only(top: 8),
+          child: Center(
+            child: _HomePill(
+              palette: p,
+              child: Text(
+                '${l.modeProxyOnly} ${ltr('127.0.0.1:${portOf(proxy.listen) ?? 10810}')}',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: p.muted,
                 ),
               ),
-              SizedBox(height: short ? 8 : 14),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: on ? accent : p.text,
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (connected)
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _HomeDelay(core: core, palette: p),
-                    if (ip.isNotEmpty)
-                      _HomePill(
-                        palette: p,
-                        child: Text(
-                          '${l.publicIp} ${ltr(ip)}',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: p.muted,
-                          ),
-                        ),
-                      ),
-                    if (status.upstreamProxy.isNotEmpty)
-                      _UpstreamProxyPill(
-                        address: status.upstreamProxy,
-                        palette: p,
-                        onPressed: onOpenUpstreamProxy,
-                      ),
-                  ],
-                )
-              else if (warpBusy)
-                // WARP coming up, or looking for a new tunnel: a wait, said
-                // before any test fails.
-                problem(
-                  _ProblemBox(
-                    text: l.failWarp,
-                    color: warpOrange,
-                    icon: Icons.hourglass_top_rounded,
-                    tooltip: '',
-                  ),
-                )
-              else if (failing || noNetwork || gaveUp)
-                // Not connecting stands out from the ordinary hints.
-                problem(
-                  _ProblemBox(
-                    text: noNetwork
-                        ? l.noNetwork
-                        : failure != null
-                        ? failure.text
-                        : status.connectFailure == Failure.warp
-                        ? l.failWarpGaveUp
-                        : failureCodeText(l, status.connectFailure),
-                    // WARP still looking for a way through is a wait, not an error.
-                    color: warpWait ? warpOrange : p.error,
-                    icon: warpWait
-                        ? Icons.hourglass_top_rounded
-                        : Icons.error_outline_rounded,
-                    tooltip: noNetwork ? '' : failure?.detail ?? '',
-                  ),
-                )
-              else
-                // A start failure's hint is general; the core's reason is
-                // on a long press.
-                Tooltip(
-                  message:
-                      !status.connectPending &&
-                          status.state.phase == Phase.error
-                      ? status.state.message
-                      : '',
-                  child: Text(
-                    look.hint.isNotEmpty ? look.hint : press,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: p.muted),
-                  ),
-                ),
-              if (Platform.isAndroid && on && vpn.on)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: HomeLiveStats(vpn: vpn),
-                ),
-              // Where to find the proxy, on a line of its own under the delay.
-              if (connected && proxyOnly && proxy != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Center(
-                    child: _HomePill(
-                      palette: p,
-                      child: Text(
-                        '${l.modeProxyOnly} ${ltr('127.0.0.1:${portOf(proxy.listen) ?? 10810}')}',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: p.muted,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              if (failure?.code == Failure.unreachable &&
-                  onOpenConnection != null)
-                _ConnectionSettingsButton(onPressed: onOpenConnection!),
-              if (failure?.code == Failure.upstreamProxy &&
-                  onOpenUpstreamProxy != null)
-                _ConnectionSettingsButton(
-                  onPressed: onOpenUpstreamProxy!,
-                  label: AppLocalizations.of(context).upstreamProxy,
-                ),
-              if (!connected &&
-                  status.upstreamProxy.isNotEmpty &&
-                  failure?.code != Failure.upstreamProxy)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Center(
-                    child: _UpstreamProxyPill(
-                      address: status.upstreamProxy,
-                      palette: p,
-                      onPressed: onOpenUpstreamProxy,
-                    ),
-                  ),
-                ),
-              if (isLocationRefused(failure?.code ?? '') ||
-                  (gaveUp && isLocationRefused(status.connectFailure)))
-                _RecommendedLocationButton(core: core),
-              if (connected && mismatch != null)
-                problem(_ExitMismatchNote(text: mismatch)),
-              if (canSwitch &&
-                  status.systemProxySet &&
-                  status.systemProxyTakenBy != null)
-                problem(
-                  _SystemProxyTakenNote(
-                    core: core,
-                    by: status.systemProxyTakenBy!,
-                  ),
-                ),
-              if (status.state.proxyPortBlocked) ...[
-                const SizedBox(height: 12),
-                Center(
-                  child: FilledButton.tonalIcon(
-                    onPressed: () async {
-                      final port = await showPortDialog(
-                        context,
-                        taken: status.state.address,
-                      );
-                      if (port != null && context.mounted) {
-                        await runShowingErrors(
-                          context,
-                          () => core.setProxyPort(port),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.settings_ethernet_rounded),
-                    label: Text(l.changePort),
-                  ),
-                ),
-              ],
-              if (running &&
-                  proxy != null &&
-                  !canSwitch &&
-                  sharedWithLan(proxy.listen)) ...[
-                const SizedBox(height: 10),
-                Center(child: _LanChip(port: portOf(proxy.listen) ?? 10810)),
-              ],
-              const Spacer(),
-              if (settings.showAppModeSwitch && Platform.isAndroid) ...[
-                ListenableBuilder(
-                  listenable: Listenable.merge([
-                    AndroidCore.mode,
-                    AndroidCore.appRoutingMode,
-                    AndroidCore.selectedAppsCount,
-                  ]),
-                  builder: (context, _) {
-                    final mode = AndroidCore.mode.value;
-                    final routing = AndroidCore.appRoutingMode.value;
-                    final selected = mode == 'proxy' ? 'proxy' : routing;
-                    final port =
-                        portOf(proxy?.listen ?? '') ??
-                        portOf(status.state.address) ??
-                        10810;
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Center(
-                          child: _ModeSwitch(
-                            palette: p,
-                            accent: accent,
-                            selected: selected,
-                            onSelected: core.switchingProxy
-                                ? null
-                                : (newMode) async {
-                                    if (newMode == 'proxy') {
-                                      await runShowingErrors(
-                                        context,
-                                        () => AndroidCore.setMode('proxy'),
-                                      );
-                                    } else if (newMode == 'selected') {
-                                      if (AndroidCore.mode.value != 'vpn') {
-                                        await runShowingErrors(
-                                          context,
-                                          () => AndroidCore.setMode('vpn'),
-                                        );
-                                      }
-                                      await AndroidCore.setRoutingEnabled(true);
-                                      AndroidCore.appRoutingMode.value =
-                                          'selected';
-                                      try {
-                                        final r =
-                                            await AndroidCore.appRouting();
-                                        AndroidCore.selectedAppsCount.value =
-                                            r.chosenCount;
-                                      } catch (_) {}
-                                    } else if (newMode == 'all') {
-                                      if (AndroidCore.mode.value != 'vpn') {
-                                        await runShowingErrors(
-                                          context,
-                                          () => AndroidCore.setMode('vpn'),
-                                        );
-                                      }
-                                      await AndroidCore.setRoutingEnabled(
-                                        false,
-                                      );
-                                      AndroidCore.appRoutingMode.value = 'all';
-                                    }
-                                  },
-                            onTapSelected: (modeValue) {
-                              if (modeValue == 'proxy') {
-                                _openPortSettings(context, status);
-                              } else if (modeValue == 'all') {
-                                _openAllAppsSettings();
-                              }
-                            },
-                            modes: [
-                              (
-                                value: 'all',
-                                icon: Icons.public_rounded,
-                                label: l.modeAllApps,
-                                tooltip: l.modeAllAppsHint,
-                              ),
-                              (
-                                value: 'selected',
-                                icon: Icons.apps_rounded,
-                                label: l.modeSelectedApps,
-                                tooltip: l.modeSelectedAppsHint,
-                              ),
-                              (
-                                value: 'proxy',
-                                icon: Icons.settings_ethernet_rounded,
-                                label: l.modeProxy,
-                                tooltip: '${l.proxyPort}: $port',
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (selected == 'proxy')
-                          Center(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(20),
-                              onTap: () => _openPortSettings(context, status),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 6,
-                                ),
-                                decoration: ShapeDecoration(
-                                  color: p.card,
-                                  shape: StadiumBorder(
-                                    side: BorderSide(color: p.cardBorder),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.tune_rounded,
-                                      size: 14,
-                                      color: accent,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      '${l.proxyPort}: $port',
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: p.text,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Icon(
-                                      Icons.edit_outlined,
-                                      size: 13,
-                                      color: p.muted,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          )
-                        else if (selected == 'selected')
-                          Center(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(20),
-                              onTap: () => _openBypassApps(context),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 6,
-                                ),
-                                decoration: ShapeDecoration(
-                                  color: p.card,
-                                  shape: StadiumBorder(
-                                    side: BorderSide(color: p.cardBorder),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.apps_rounded,
-                                      size: 14,
-                                      color: accent,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      l.selectedAppsCount(
-                                        '${AndroidCore.selectedAppsCount.value}',
-                                      ),
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: p.text,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Icon(
-                                      Icons.chevron_left_rounded,
-                                      size: 16,
-                                      color: p.muted,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          )
-                        else
-                          Center(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(20),
-                              onTap: _openAllAppsSettings,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                child: Text(
-                                  l.allTrafficThroughVpn,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: p.muted,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ] else if (!Platform.isAndroid &&
-                  (status.systemProxySupported || status.tunSupported)) ...[
+            ),
+          ),
+        ),
+      if (failure?.code == Failure.unreachable &&
+          onOpenConnection != null)
+        _ConnectionSettingsButton(onPressed: onOpenConnection!),
+      if (failure?.code == Failure.upstreamProxy &&
+          onOpenUpstreamProxy != null)
+        _ConnectionSettingsButton(
+          onPressed: onOpenUpstreamProxy!,
+          label: AppLocalizations.of(context).upstreamProxy,
+        ),
+      if (!connected &&
+          status.upstreamProxy.isNotEmpty &&
+          failure?.code != Failure.upstreamProxy)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Center(
+            child: _UpstreamProxyPill(
+              address: status.upstreamProxy,
+              palette: p,
+              onPressed: onOpenUpstreamProxy,
+            ),
+          ),
+        ),
+      if (isLocationRefused(failure?.code ?? '') ||
+          (gaveUp && isLocationRefused(status.connectFailure)))
+        _RecommendedLocationButton(core: core),
+      if (connected && mismatch != null)
+        problem(_ExitMismatchNote(text: mismatch)),
+      if (canSwitch &&
+          status.systemProxySet &&
+          status.systemProxyTakenBy != null)
+        problem(
+          _SystemProxyTakenNote(
+            core: core,
+            by: status.systemProxyTakenBy!,
+          ),
+        ),
+      if (status.state.proxyPortBlocked) ...[
+        const SizedBox(height: 12),
+        Center(
+          child: FilledButton.tonalIcon(
+            onPressed: () async {
+              final port = await showPortDialog(
+                context,
+                taken: status.state.address,
+              );
+              if (port != null && context.mounted) {
+                await runShowingErrors(
+                  context,
+                  () => core.setProxyPort(port),
+                );
+              }
+            },
+            icon: const Icon(Icons.settings_ethernet_rounded),
+            label: Text(l.changePort),
+          ),
+        ),
+      ],
+      if (running &&
+          proxy != null &&
+          !canSwitch &&
+          sharedWithLan(proxy.listen)) ...[
+        const SizedBox(height: 10),
+        Center(child: _LanChip(port: portOf(proxy.listen) ?? 10810)),
+      ],
+      if (settings.showAppModeSwitch && Platform.isAndroid) ...[
+        ListenableBuilder(
+          listenable: Listenable.merge([
+            AndroidCore.mode,
+            AndroidCore.appRoutingMode,
+            AndroidCore.selectedAppsCount,
+          ]),
+          builder: (context, _) {
+            final mode = AndroidCore.mode.value;
+            final routing = AndroidCore.appRoutingMode.value;
+            final selected = mode == 'proxy' ? 'proxy' : routing;
+            final port =
+                portOf(proxy?.listen ?? '') ??
+                portOf(status.state.address) ??
+                10810;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Center(
                   child: _ModeSwitch(
                     palette: p,
                     accent: accent,
-                    selected: connectionModeShown(status),
-                    onSelected: core.switchingProxy || core.installingTun
+                    selected: selected,
+                    onSelected: core.switchingProxy
                         ? null
-                        : (mode) => chooseConnectionMode(context, core, mode),
+                        : (newMode) async {
+                            if (newMode == 'proxy') {
+                              await runShowingErrors(
+                                context,
+                                () => AndroidCore.setMode('proxy'),
+                              );
+                            } else if (newMode == 'selected') {
+                              if (AndroidCore.mode.value != 'vpn') {
+                                await runShowingErrors(
+                                  context,
+                                  () => AndroidCore.setMode('vpn'),
+                                );
+                              }
+                              await AndroidCore.setRoutingEnabled(true);
+                              AndroidCore.appRoutingMode.value =
+                                  'selected';
+                              try {
+                                final r =
+                                    await AndroidCore.appRouting();
+                                AndroidCore.selectedAppsCount.value =
+                                    r.chosenCount;
+                              } catch (_) {}
+                            } else if (newMode == 'all') {
+                              if (AndroidCore.mode.value != 'vpn') {
+                                await runShowingErrors(
+                                  context,
+                                  () => AndroidCore.setMode('vpn'),
+                                );
+                              }
+                              await AndroidCore.setRoutingEnabled(
+                                false,
+                              );
+                              AndroidCore.appRoutingMode.value = 'all';
+                            }
+                          },
+                    onTapSelected: (modeValue) {
+                      if (modeValue == 'proxy') {
+                        _openPortSettings(context, status);
+                      } else if (modeValue == 'all') {
+                        _openAllAppsSettings();
+                      }
+                    },
                     modes: [
                       (
-                        value: 'clear',
+                        value: 'all',
+                        icon: Icons.public_rounded,
+                        label: l.modeAllApps,
+                        tooltip: l.modeAllAppsHint,
+                      ),
+                      (
+                        value: 'selected',
+                        icon: Icons.apps_rounded,
+                        label: l.modeSelectedApps,
+                        tooltip: l.modeSelectedAppsHint,
+                      ),
+                      (
+                        value: 'proxy',
                         icon: Icons.settings_ethernet_rounded,
                         label: l.modeProxy,
-                        tooltip: running && proxy != null
-                            ? '${l.proxyServiceActive} · ${proxy.listen}'
-                            : '',
+                        tooltip: '${l.proxyPort}: $port',
                       ),
-                      if (status.systemProxySupported)
-                        (
-                          value: 'set',
-                          icon: Icons.computer_rounded,
-                          label: l.systemProxy,
-                          tooltip: '',
-                        ),
-                      if (status.tunSupported)
-                        (
-                          value: 'tun',
-                          icon: Icons.vpn_lock_rounded,
-                          label: l.modeTun,
-                          tooltip: '',
-                        ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  connectionModeHint(
-                    l,
-                    status,
-                    installing: core.installingTun,
-                    windows: defaultTargetPlatform == TargetPlatform.windows,
+                if (selected == 'proxy')
+                  Center(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => _openPortSettings(context, status),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: p.card,
+                          shape: StadiumBorder(
+                            side: BorderSide(color: p.cardBorder),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.tune_rounded,
+                              size: 14,
+                              color: accent,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${l.proxyPort}: $port',
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: p.text,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.edit_outlined,
+                              size: 13,
+                              color: p.muted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                else if (selected == 'selected')
+                  Center(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => _openBypassApps(context),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: p.card,
+                          shape: StadiumBorder(
+                            side: BorderSide(color: p.cardBorder),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.apps_rounded,
+                              size: 14,
+                              color: accent,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              l.selectedAppsCount(
+                                '${AndroidCore.selectedAppsCount.value}',
+                              ),
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: p.text,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_left_rounded,
+                              size: 16,
+                              color: p.muted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Center(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: _openAllAppsSettings,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          l.allTrafficThroughVpn,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: p.muted,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
-                ),
-                TunNote(
-                  core: core,
-                  box: (text, tooltip) => _ProblemBox(
-                    text: text,
-                    color: StatusColors.busy,
-                    icon: Icons.warning_amber_rounded,
-                    tooltip: tooltip,
-                  ),
-                ),
               ],
-              SizedBox(height: short ? 12 : 20),
-              _UpdateNotice(core: core, settings: settings, palette: p),
-              _UdpNotice(status: status, settings: settings, palette: p),
-              _Notices(notices: homeNotices(status.notices)),
-              _LowQuotaNotice(
-                core: core,
-                status: status,
-                settings: settings,
-                connected: connected,
-                palette: p,
+            );
+          },
+        ),
+      ] else if (!Platform.isAndroid &&
+          (status.systemProxySupported || status.tunSupported)) ...[
+        Center(
+          child: _ModeSwitch(
+            palette: p,
+            accent: accent,
+            selected: connectionModeShown(status),
+            onSelected: core.switchingProxy || core.installingTun
+                ? null
+                : (mode) => chooseConnectionMode(context, core, mode),
+            modes: [
+              (
+                value: 'clear',
+                icon: Icons.settings_ethernet_rounded,
+                label: l.modeProxy,
+                tooltip: running && proxy != null
+                    ? '${l.proxyServiceActive} · ${proxy.listen}'
+                    : '',
               ),
-              if (sideBySide)
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _PlaceCard(
-                          palette: p,
-                          place: place,
-                          accent: accent,
-                          onTap: onOpenServers,
-                          compact: true,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _HomeData(
-                          status: status,
-                          palette: p,
-                          onTap: onOpenAccounts,
-                          compact: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else ...[
-                _PlaceCard(
-                  palette: p,
-                  place: place,
-                  accent: accent,
-                  onTap: onOpenServers,
+              if (status.systemProxySupported)
+                (
+                  value: 'set',
+                  icon: Icons.computer_rounded,
+                  label: l.systemProxy,
+                  tooltip: '',
                 ),
-                const SizedBox(height: 12),
-                _HomeData(status: status, palette: p, onTap: onOpenAccounts),
-              ],
+              if (status.tunSupported)
+                (
+                  value: 'tun',
+                  icon: Icons.vpn_lock_rounded,
+                  label: l.modeTun,
+                  tooltip: '',
+                ),
             ],
           ),
         ),
+        const SizedBox(height: 8),
+        Text(
+          connectionModeHint(
+            l,
+            status,
+            installing: core.installingTun,
+            windows: defaultTargetPlatform == TargetPlatform.windows,
+          ),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
+        ),
+        TunNote(
+          core: core,
+          box: (text, tooltip) => _ProblemBox(
+            text: text,
+            color: StatusColors.busy,
+            icon: Icons.warning_amber_rounded,
+            tooltip: tooltip,
+          ),
+        ),
       ],
+      SizedBox(height: short ? 12 : 20),
+      _UpdateNotice(core: core, settings: settings, palette: p),
+      _UdpNotice(status: status, settings: settings, palette: p),
+      _Notices(notices: homeNotices(status.notices)),
+      _LowQuotaNotice(
+        core: core,
+        status: status,
+        settings: settings,
+        connected: connected,
+        palette: p,
+      ),
+      const SizedBox(height: 12),
+      _HomeData(status: status, palette: p, onTap: onOpenAccounts),
+    ];
+    return ClayHomeLayout(
+      autofocus: Platform.isAndroid && AndroidCore.isTv,
+      labels: clayLabels(l),
+      chrome: chrome,
+      data: ClayHomeData(
+        state: state,
+        statusText: statusText,
+        powerTooltip: press,
+        powerEnabled: !core.switchingProxy,
+        // No account yet: the accounts page, which explains them and links
+        // to Mozilla's sign-up.
+        onPower: () => status.totalAccounts == 0
+            ? _openAccounts(context, core, settings, onOpenAccounts)
+            : runShowingErrors(context, () => _toggle(on)),
+        onStatus: () => ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(detail))),
+        down: vpn.on ? vpn.down : 0,
+        up: vpn.on ? vpn.up : 0,
+        pingMs: ping,
+        pinging: core.testing,
+        onPing: core.testing || !on
+            ? null
+            : () => runShowingErrors(context, core.runTest),
+        flag: place.flag,
+        serverTitle: place.name,
+        serverSubtitle: place.caption,
+        serverMs: ping,
+        onServer: onOpenServers,
+        autoOn: auto,
+        onAuto: () => runShowingErrors(
+          context,
+          () => core.setLocation(auto ? '' : 'fastest'),
+        ),
+        extras: extras,
+      ),
     );
   }
 }

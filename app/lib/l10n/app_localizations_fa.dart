@@ -10,7 +10,7 @@ class AppLocalizationsFa extends AppLocalizations {
   AppLocalizationsFa([String locale = 'fa']) : super(locale);
 
   @override
-  String get appTitle => 'Ali Access';
+  String get appTitle => 'Ali Access Max';
 
   @override
   String get navOverview => 'نمای کلی';
@@ -2168,4 +2168,35 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get sessionTraffic => 'این نشست';
+
+  @override
+  String get homeVpnConnected => 'VPN متصل است';
+
+  @override
+  String get homeAutoConnect => 'اتصال خودکار';
+
+  @override
+  String get homeAutoConnectOn =>
+      'اتصال خودکار روشن است: هنگام اتصال سریع‌ترین سرور انتخاب می‌شود';
+
+  @override
+  String get homeAutoConnectOff => 'اتصال خودکار خاموش است';
+
+  @override
+  String get homeMenu => 'منو';
+
+  @override
+  String get notificationsTitle => 'اعلان‌ها';
+
+  @override
+  String get notificationsEmpty => 'اعلان تازه‌ای نیست';
+
+  @override
+  String get homePing => 'پینگ';
+
+  @override
+  String get drawerSubscriptions => 'اشتراک‌ها';
+
+  @override
+  String get drawerHome => 'خانه';
 }

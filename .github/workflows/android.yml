@@ -90,4 +90,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="build-${{ github.run_number }}"
-          gh release create "$tag" out/*.apk --title "Ali Access ${{ steps.version.outputs.version }} (build ${{ github.run_number }})" --notes "Ali Access for Android. Based on Arman VPN (GPL-3.0). Signed with the Ali Access release key (SHA-256 06:21:02:84:D7:54:38:C2:BC:1D:B4:F7:1B:68:CA:5A:14:ED:DD:56:58:2F:42:33:5E:D6:30:D8:CA:C7:36:53)." --target "${{ github.sha }}" --latest
+          gh release create "$tag" out/*.apk --title "Ali Access Max ${{ steps.version.outputs.version }} (build ${{ github.run_number }})" --notes "Ali Access for Android. Based on Arman VPN (GPL-3.0). Signed with the Ali Access release key (SHA-256 06:21:02:84:D7:54:38:C2:BC:1D:B4:F7:1B:68:CA:5A:14:ED:DD:56:58:2F:42:33:5E:D6:30:D8:CA:C7:36:53)." --target "${{ github.sha }}" --latest

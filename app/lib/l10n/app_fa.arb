@@ -1,6 +1,6 @@
 {
   "@@locale": "fa",
-  "appTitle": "Ali Access",
+  "appTitle": "Ali Access Max",
   "navOverview": "نمای کلی",
   "navAccounts": "حساب‌ها",
   "navSettings": "تنظیمات",
@@ -623,5 +623,15 @@
   "stateBlocked": "مسدود",
   "blockedHint": "کلید قطع اضطراری: ترافیک تا برگشت اتصال نگه داشته می‌شود",
   "uploadLabel": "آپلود",
-  "sessionTraffic": "این نشست"
+  "sessionTraffic": "این نشست",
+  "homeVpnConnected": "VPN متصل است",
+  "homeAutoConnect": "اتصال خودکار",
+  "homeAutoConnectOn": "اتصال خودکار روشن است: هنگام اتصال سریع‌ترین سرور انتخاب می‌شود",
+  "homeAutoConnectOff": "اتصال خودکار خاموش است",
+  "homeMenu": "منو",
+  "notificationsTitle": "اعلان‌ها",
+  "notificationsEmpty": "اعلان تازه‌ای نیست",
+  "homePing": "پینگ",
+  "drawerSubscriptions": "اشتراک‌ها",
+  "drawerHome": "خانه"
 }

@@ -126,7 +126,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Ali Access'**
+  /// **'Ali Access Max'**
   String get appTitle;
 
   /// No description provided for @navOverview.
@@ -3866,6 +3866,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This session'**
   String get sessionTraffic;
+
+  /// No description provided for @homeVpnConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN Connected'**
+  String get homeVpnConnected;
+
+  /// No description provided for @homeAutoConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Connect'**
+  String get homeAutoConnect;
+
+  /// No description provided for @homeAutoConnectOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Connect is on: the fastest server is chosen when you connect'**
+  String get homeAutoConnectOn;
+
+  /// No description provided for @homeAutoConnectOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Connect is off'**
+  String get homeAutoConnectOff;
+
+  /// No description provided for @homeMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get homeMenu;
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsTitle;
+
+  /// No description provided for @notificationsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all caught up'**
+  String get notificationsEmpty;
+
+  /// No description provided for @homePing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ping'**
+  String get homePing;
+
+  /// No description provided for @drawerSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get drawerSubscriptions;
+
+  /// No description provided for @drawerHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get drawerHome;
 }
 
 class _AppLocalizationsDelegate

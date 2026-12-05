@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Ali Access",
+  "appTitle": "Ali Access Max",
   "navOverview": "Overview",
   "navAccounts": "Accounts",
   "navSettings": "Settings",
@@ -1238,5 +1238,15 @@
   "stateBlocked": "Blocked",
   "blockedHint": "Kill switch: traffic is held until the connection is back",
   "uploadLabel": "Upload",
-  "sessionTraffic": "This session"
+  "sessionTraffic": "This session",
+  "homeVpnConnected": "VPN Connected",
+  "homeAutoConnect": "Auto Connect",
+  "homeAutoConnectOn": "Auto Connect is on: the fastest server is chosen when you connect",
+  "homeAutoConnectOff": "Auto Connect is off",
+  "homeMenu": "Menu",
+  "notificationsTitle": "Notifications",
+  "notificationsEmpty": "You're all caught up",
+  "homePing": "Ping",
+  "drawerSubscriptions": "Subscriptions",
+  "drawerHome": "Home"
 }

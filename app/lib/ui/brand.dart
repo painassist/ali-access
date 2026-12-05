@@ -1,31 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Ali Access's look: deep black with metallic gold, after the shield logo.
+/// Ali Access Max's look: dark chocolate clay with gold clay, after the
+/// claymation home screen.
 abstract final class Brand {
   /// The page behind everything.
-  static const black = Color(0xFF0B0B0B);
+  static const black = Color(0xFF2A1A17);
 
   /// Cards and sheets.
-  static const card = Color(0xFF141414);
+  static const card = Color(0xFF3A2622);
 
   /// Raised parts on a card: fields, chips.
-  static const raised = Color(0xFF1C1B18);
+  static const raised = Color(0xFF4A302B);
 
-  static const goldLight = Color(0xFFF7E08A);
-  static const gold = Color(0xFFD4A537);
-  static const goldDark = Color(0xFF8A6417);
+  static const goldLight = Color(0xFFFFD36B);
+  static const gold = Color(0xFFF2A93B);
+  static const goldDark = Color(0xFFB8711C);
 
   /// Text on black, a warm white.
-  static const text = Color(0xFFF5EFE0);
+  static const text = Color(0xFFF8EAD2);
 
   /// Quieter text.
-  static const muted = Color(0xFFA79E88);
+  static const muted = Color(0xFFCDB89E);
 
   static const error = Color(0xFFFF5C6C);
   static const busy = Color(0xFFF0B03C);
 
   /// The gold hairline of cards and dividers.
-  static Color get line => gold.withValues(alpha: 0.22);
+  static Color get line => gold.withValues(alpha: 0.30);
 
   /// The metallic gold: light at the top left, deep at the bottom right.
   static const goldGradient = LinearGradient(
@@ -51,7 +52,7 @@ abstract final class Brand {
         ).copyWith(
           primary: gold,
           onPrimary: black,
-          primaryContainer: const Color(0xFF3A2D0C),
+          primaryContainer: const Color(0xFF5A3A12),
           onPrimaryContainer: goldLight,
           secondary: goldLight,
           onSecondary: black,
@@ -62,10 +63,10 @@ abstract final class Brand {
           onSurface: text,
           onSurfaceVariant: muted,
           surfaceContainerLowest: black,
-          surfaceContainerLow: const Color(0xFF111111),
+          surfaceContainerLow: const Color(0xFF33201C),
           surfaceContainer: card,
           surfaceContainerHigh: raised,
-          surfaceContainerHighest: const Color(0xFF24221D),
+          surfaceContainerHighest: const Color(0xFF55372F),
           outline: gold.withValues(alpha: 0.45),
           outlineVariant: gold.withValues(alpha: 0.18),
           error: error,
@@ -79,7 +80,7 @@ abstract final class Brand {
       canvasColor: black,
       dividerColor: line,
     );
-    final round = BorderRadius.circular(18);
+    final round = BorderRadius.circular(22);
     return base.copyWith(
       appBarTheme: AppBarTheme(
         backgroundColor: black,
@@ -107,7 +108,7 @@ abstract final class Brand {
       listTileTheme: const ListTileThemeData(iconColor: gold, textColor: text),
       iconTheme: const IconThemeData(color: gold),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: const Color(0xFF0E0E0E),
+        backgroundColor: const Color(0xFF241513),
         surfaceTintColor: Colors.transparent,
         indicatorColor: gold.withValues(alpha: 0.20),
         iconTheme: WidgetStateProperty.resolveWith(
@@ -125,7 +126,7 @@ abstract final class Brand {
         ),
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: const Color(0xFF0E0E0E),
+        backgroundColor: const Color(0xFF241513),
         indicatorColor: gold.withValues(alpha: 0.20),
         selectedIconTheme: const IconThemeData(size: 24, color: goldLight),
         unselectedIconTheme: const IconThemeData(size: 24, color: muted),
@@ -178,7 +179,7 @@ abstract final class Brand {
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? gold
-              : const Color(0xFF2A2822),
+              : const Color(0xFF55372F),
         ),
         trackOutlineColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected) ? gold : line,
@@ -274,7 +275,7 @@ class GoldCard extends StatelessWidget {
     this.onTap,
     this.padding = const EdgeInsets.all(14),
     this.highlighted = false,
-    this.radius = 18,
+    this.radius = 20,
   });
 
   final Widget child;
@@ -289,21 +290,32 @@ class GoldCard extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
+      gradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF4A322D), Brand.card, Color(0xFF2E1D1A)],
+      ),
       boxShadow: [
         BoxShadow(
-          color: Brand.gold.withValues(alpha: highlighted ? 0.22 : 0.06),
-          blurRadius: highlighted ? 22 : 14,
-          spreadRadius: highlighted ? 1 : 0,
+          color: Colors.black.withValues(alpha: 0.40),
+          blurRadius: 12,
+          offset: const Offset(0, 6),
         ),
+        if (highlighted)
+          BoxShadow(
+            color: Brand.gold.withValues(alpha: 0.30),
+            blurRadius: 18,
+            spreadRadius: 1,
+          ),
       ],
     ),
     child: Material(
-      color: Brand.card,
+      color: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(radius),
         side: BorderSide(
-          color: highlighted ? Brand.gold.withValues(alpha: 0.85) : Brand.line,
-          width: highlighted ? 1.4 : 1,
+          color: highlighted ? Brand.gold : Brand.line,
+          width: highlighted ? 2.4 : 1.2,
         ),
       ),
       clipBehavior: Clip.antiAlias,

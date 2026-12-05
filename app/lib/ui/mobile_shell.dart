@@ -10,8 +10,8 @@ import 'about_page.dart';
 import 'format.dart';
 import 'announcement_panel.dart';
 import 'accounts_page.dart';
-import 'brand.dart';
 import 'bypass_apps_page.dart';
+import 'clay.dart';
 import 'configs_page.dart';
 import 'protection_page.dart';
 import 'logs_page.dart';
@@ -71,9 +71,11 @@ class _MobileShellState extends State<MobileShell> {
           listenable: widget.core,
           builder: (context, _) => Scaffold(
             appBar: AppBar(title: Text(title)),
-            body: SafeArea(
-              top: false,
-              child: OwnTopBar(child: _readable(page())),
+            body: ClayBackdrop(
+              child: SafeArea(
+                top: false,
+                child: OwnTopBar(child: _readable(page())),
+              ),
             ),
           ),
         ),
@@ -118,32 +120,43 @@ class _MobileShellState extends State<MobileShell> {
       ),
     );
     void openConfigs() => setState(() => _tab = 1);
+    void openSettings() => setState(() => _tab = 2);
+    void openAbout() => _push(l.navAbout, () => AboutPage(core: core));
+    void openSplit() {
+      if (Platform.isAndroid) {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const BypassAppsPage()),
+        );
+      } else {
+        openConnection();
+      }
+    }
+
     final page =
         widget.noCore ??
         (_tab == 0
-            ? OverviewPage(
-                core: core,
-                settings: settings,
-                onOpenServers: openServers,
-                onOpenAccounts: openAccounts,
-                onOpenConnection: openConnection,
-                onOpenUpstreamProxy: openUpstreamProxy,
-                onOpenConfigs: openConfigs,
-                phone: true,
-              )
-            : _tab == 1
-            ? _readable(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                      child: Brand.goldShader(PageTitle(l.navConfigs)),
-                    ),
-                    const Expanded(child: ConfigsPage()),
-                  ],
+            ? Builder(
+                // Under the Scaffold, so the menu opens its drawer.
+                builder: (context) => OverviewPage(
+                  core: core,
+                  settings: settings,
+                  onOpenServers: openServers,
+                  onOpenAccounts: openAccounts,
+                  onOpenConnection: openConnection,
+                  onOpenUpstreamProxy: openUpstreamProxy,
+                  onOpenConfigs: openConfigs,
+                  onOpenAbout: openAbout,
+                  phone: true,
+                  chrome: ClayChrome(
+                    onMenu: () => Scaffold.of(context).openDrawer(),
+                    onServers: openConfigs,
+                    onSplit: Platform.isAndroid ? openSplit : null,
+                    onSettings: openSettings,
+                  ),
                 ),
               )
+            : _tab == 1
+            ? _readable(const ConfigsPage())
             : _readable(
                 _SettingsList(
                   onOpenServers: openServers,
@@ -153,68 +166,85 @@ class _MobileShellState extends State<MobileShell> {
                   settings: settings,
                 ),
               ));
+    final home = _tab == 0 && widget.noCore == null;
+    // Closes the drawer, then opens [open].
+    VoidCallback go(VoidCallback open) => () {
+      Navigator.of(context).maybePop();
+      open();
+    };
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) setState(() => _tab = 0);
       },
       child: Scaffold(
+        extendBodyBehindAppBar: false,
+        appBar: home || widget.noCore != null
+            ? null
+            : AppBar(
+                leading: BackButton(onPressed: () => setState(() => _tab = 0)),
+                title: _tab == 1 ? Text(l.navConfigs) : null,
+              ),
+        drawer: ClayDrawer(
+          title: l.appTitle,
+          items: [
+            (Icons.home_rounded, l.drawerHome, go(() => setState(() => _tab = 0))),
+            (Icons.language_rounded, l.navServers, go(openConfigs)),
+            (Icons.rss_feed_rounded, l.drawerSubscriptions, go(openConfigs)),
+            (Icons.public_rounded, l.homeLocation, go(openServers)),
+            (Icons.people_outline_rounded, l.navAccounts, go(openAccounts)),
+            null,
+            if (Platform.isAndroid)
+              (
+                Icons.gpp_good_rounded,
+                l.protectionTitle,
+                go(
+                  () => _push(
+                    l.protectionTitle,
+                    () => const ProtectionPage(),
+                  ),
+                ),
+              ),
+            if (Platform.isAndroid)
+              (Icons.call_split_rounded, l.splitTunneling, go(openSplit)),
+            (Icons.settings_rounded, l.navSettings, go(openSettings)),
+            null,
+            (
+              Icons.receipt_long_rounded,
+              l.navLogs,
+              go(() => _push(l.navLogs, () => LogsPage(core: core))),
+            ),
+            (Icons.info_outline_rounded, l.navAbout, go(openAbout)),
+          ],
+        ),
         body: SafeArea(
-          // The home page's hero reaches under the status bar.
-          top: _tab != 0 || widget.noCore != null || widget.banner != null,
+          // The home page's scene reaches under the status bar.
+          top: widget.noCore != null || (home && widget.banner != null),
+          bottom: !home,
           child: AnnouncementOverlay(
             settings: settings,
             onOpenUpdates: () =>
                 _push(l.checkUpdates, () => AboutPage(core: core)),
-            child: Column(
-              children: [
-                ?widget.banner,
-                Expanded(child: page),
-              ],
-            ),
-          ),
-        ),
-        bottomNavigationBar: _themed(
-          context,
-          // The dark home page has its own night colors.
-          home:
-              _tab == 0 &&
-              widget.noCore == null &&
-              Theme.of(context).brightness == Brightness.dark,
-          child: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            destinations: [
-              NavigationDestination(
-                icon: const Icon(Icons.home_outlined),
-                selectedIcon: const Icon(Icons.home_rounded),
-                label: l.navHome,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.hub_outlined),
-                selectedIcon: const Icon(Icons.hub_rounded),
-                label: l.navConfigs,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.settings_outlined),
-                selectedIcon: const Icon(Icons.settings_rounded),
-                label: l.navSettings,
-              ),
-            ],
+            child: home
+                ? Column(
+                    children: [
+                      ?widget.banner,
+                      Expanded(child: page),
+                    ],
+                  )
+                : ClayBackdrop(
+                    child: Column(
+                      children: [
+                        ?widget.banner,
+                        Expanded(child: page),
+                      ],
+                    ),
+                  ),
           ),
         ),
       ),
     );
   }
-
-  /// The home page's midnight theme around [child] while home shows.
-  Widget _themed(
-    BuildContext context, {
-    required bool home,
-    required Widget child,
-  }) => home
-      ? Theme(data: midnightTheme(Theme.of(context)), child: child)
-      : child;
 }
 
 /// The Settings tab: what the app manages, the groups of settings, and the

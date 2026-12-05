@@ -561,7 +561,9 @@ class LanguageLabel extends StatelessWidget {
 /// Bundled UI fonts for English and the Arabic script; other languages
 /// keep the platform typography and its script-specific fallbacks.
 String? languageFont(String code) => switch (code) {
-  'en' => 'Inter',
+  // Fredoka, the rounded font of the claymation home, where it has the
+  // letters; Inter's figures were too thin beside the clay.
+  'en' || 'es' || 'fr' || 'pt' || 'id' || 'tr' || 'hu' || 'az' => 'Fredoka',
   'fa' || 'ar' => 'Vazirmatn',
   _ => null,
 };
